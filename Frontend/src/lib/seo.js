@@ -1,6 +1,8 @@
 // Titles, descriptions and structured data per page. Used by the app while navigating
 // and by scripts/prerender.mjs to write each page's HTML, so both always agree.
 
+import { HERO } from "./landing.js";
+
 export const SITE = "https://dhanmantri-app.vercel.app";
 
 const FAQ = [
@@ -21,17 +23,26 @@ const crumbs = (...items) => ({
 const PAGES = {
   "/": {
     title: "DhanMantri: NIFTY 50 heatmap, stock charts and SIP calculator",
+    image: "/og/home.png",
     description: "See the whole NIFTY 50 at a glance, chart 25 years of prices, compare stocks and find out what a past investment or SIP would be worth today. Free.",
-    heading: "The NIFTY 50 at a glance",
+    heading: HERO.title,
     keywords: ["NIFTY 50", "NIFTY 50 heatmap", "Indian stock market", "NSE stocks", "stock charts", "SIP calculator"],
-    text: "A daily heatmap of India's 50 largest listed companies, with charts, comparisons, a stock screener and a practice portfolio.",
-    image: "/og/market.png",
+    text: HERO.text,
     graph: [
       { "@type": "WebSite", name: "DhanMantri", url: `${SITE}/`, inLanguage: "en-IN" },
       { "@type": "Organization", name: "DhanMantri", url: `${SITE}/`, logo: `${SITE}/icon-512.png`, sameAs: ["https://github.com/Punosie/DhanMantri"] },
       { "@type": "WebApplication", name: "DhanMantri", url: `${SITE}/`, applicationCategory: "FinanceApplication", operatingSystem: "Any", offers: { "@type": "Offer", price: "0", priceCurrency: "INR" } },
       { "@type": "FAQPage", mainEntity: FAQ.map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })) },
     ],
+  },
+  "/market": {
+    title: "NIFTY 50 heatmap: today's gainers and losers | DhanMantri",
+    description: "All 50 NIFTY companies on one map, sized by value and coloured by their change over the day, month or year, with the biggest gains and losses.",
+    heading: "The NIFTY 50 at a glance",
+    keywords: ["NIFTY 50 heatmap", "NIFTY 50 today", "top gainers", "top losers", "NSE heatmap"],
+    text: "A daily heatmap of India's 50 largest listed companies, with the biggest gains and losses.",
+    image: "/og/market.png",
+    graph: [crumbs(["Home", "/"], ["Market", "/market"])],
   },
   "/screener": {
     title: "NIFTY 50 stock screener: P/E, dividend yield and returns | DhanMantri",
@@ -40,7 +51,7 @@ const PAGES = {
     keywords: ["stock screener", "NIFTY 50 P/E", "high dividend stocks India", "NSE stocks by market cap"],
     text: "Sort and filter NIFTY 50 companies by sector, valuation, dividend yield and past returns.",
     image: "/og/screener.png",
-    graph: [crumbs(["Market", "/"], ["Screener", "/screener"])],
+    graph: [crumbs(["Home", "/"], ["Screener", "/screener"])],
   },
   "/compare": {
     title: "Compare Indian stocks on one chart | DhanMantri",
@@ -49,7 +60,7 @@ const PAGES = {
     keywords: ["compare stocks", "stock comparison India", "NIFTY 50 returns", "total return chart"],
     text: "See how up to four stocks performed against each other from the same starting day, dividends included.",
     image: "/og/compare.png",
-    graph: [crumbs(["Market", "/"], ["Compare", "/compare"])],
+    graph: [crumbs(["Home", "/"], ["Compare", "/compare"])],
   },
   "/portfolio": {
     title: "Your watchlist and practice portfolio | DhanMantri",
@@ -88,7 +99,7 @@ const stockPage = (stock) => {
     image: "/og/market.png",
     canonical: path,
     graph: [
-      crumbs(["Market", "/"], [stock.name, path]),
+      crumbs(["Home", "/"], ["Market", "/market"], [stock.name, path]),
       ...(isIndex ? [] : [{ "@type": "Corporation", name: stock.name, tickerSymbol: `${stock.exchange}:${stock.ticker}`, url: SITE + path }]),
     ],
   };

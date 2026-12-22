@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://dhanmantri-app.vercel.app"><img src="docs/assets/hero.webp" alt="DhanMantri on a laptop and a phone, showing the NIFTY 50 as a colour-coded map" width="100%"></a>
+  <a href="https://dhanmantri-app.vercel.app"><img src="docs/assets/hero.webp" alt="The DhanMantri home page: See the whole market at once, with the NIFTY 50 map on a laptop and a phone" width="100%"></a>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
 
 DhanMantri shows how India's 50 largest listed companies are doing, and what investing in them would have meant. It is free, needs no account, and shows end-of-day prices going back to 2000.
 
-![A tour: the map lights up, the period changes, and ₹5,000 a month grows with the scroll](docs/assets/tour.webp)
+![A tour: the home page opens into the market map, the period changes, and ₹5,000 a month grows with the scroll](docs/assets/tour.webp)
 
 ## What you can do
 

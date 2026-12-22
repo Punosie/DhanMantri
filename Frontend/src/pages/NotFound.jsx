@@ -5,7 +5,7 @@ export default function NotFound() {
     <div className="page grid min-h-[60vh] content-center justify-items-start gap-5">
       <h1 className="text-5xl">This page does not exist</h1>
       <p className="text-lg text-muted">The address may be mistyped, or the page may have moved.</p>
-      <Link to="/" className="button button-primary">Go to the market</Link>
+      <Link to="/market" className="button button-primary">Go to the market</Link>
     </div>
   );
 }

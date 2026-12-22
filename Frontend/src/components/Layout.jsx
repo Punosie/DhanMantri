@@ -11,7 +11,7 @@ import StockSearch from "./StockSearch";
 import { Dialog } from "./ui";
 
 const NAV = [
-  { to: "/", label: "Market", icon: LayoutGrid },
+  { to: "/market", label: "Market", icon: LayoutGrid },
   { to: "/screener", label: "Screener", icon: ListFilter },
   { to: "/compare", label: "Compare", icon: GitCompareArrows },
   { to: "/portfolio", label: "Portfolio", icon: WalletMinimal },
@@ -51,10 +51,10 @@ function AccountMenu() {
   const name = user.displayName ?? user.email ?? "Account";
   return (
     <>
-      <button type="button" popoverTarget="account" aria-label={`Account: ${name}`} className="size-11 overflow-hidden rounded-full bg-brand font-bold text-[#1c1003] [anchor-name:--account]">
+      <button type="button" popoverTarget="account" aria-label={`Account: ${name}`} className="size-11 overflow-hidden rounded-full bg-brand font-bold text-on-brand [anchor-name:--account]">
         {user.photoURL ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="size-full object-cover" /> : name[0].toUpperCase()}
       </button>
-      <div id="account" popover="auto" className="inset-auto top-16 right-4 m-0 w-64 rounded-2xl bg-raised p-2 text-text shadow-2xl">
+      <div id="account" popover="auto" className="surface inset-auto top-16 right-4 m-0 w-64 rounded-2xl bg-raised p-2 text-text shadow-2xl">
         <p className="truncate px-3 pt-2 pb-3 font-semibold">{name}</p>
         <button type="button" onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-line"><LogOut size={18} aria-hidden="true" />Sign out</button>
         <button type="button" onClick={() => setConfirming(true)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-line"><Trash2 size={18} aria-hidden="true" />Delete my data</button>
@@ -72,33 +72,36 @@ function AccountMenu() {
   );
 }
 
-const navClass = ({ isActive }) => `rounded-full px-4 py-2 font-medium transition-colors hover:text-text ${isActive ? "text-text" : "text-muted"}`;
+const navClass = ({ isActive }) => `rounded-full px-2.5 py-2 font-medium lg:px-4 transition-colors hover:text-text ${isActive ? "text-text" : "text-muted"}`;
 const tabClass = ({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${isActive ? "text-brand-text" : "text-muted"}`;
 
 export default function Layout() {
   const [searching, setSearching] = useState(false);
   const navigate = useNavigate();
+  const home = useLocation().pathname === "/";
   const theme = useTheme();
   const message = useToast();
   usePageMeta();
   const [openSearch] = useState(() => () => setSearching(true));
+  const [outlet] = useState({ openSearch });
   useSearchShortcut(openSearch);
 
   return (
     <div className="flex min-h-dvh flex-col pb-[calc(3.75rem+env(safe-area-inset-bottom))] md:pb-0">
       <a href="#main" className="sr-only z-20 rounded-full bg-brand px-4 py-2 font-semibold text-[#1c1003] focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
 
+      <div className={home ? "on-brand bg-ground text-text" : ""}>
       <header className="page flex h-18 items-center gap-2">
-        <Link to="/" viewTransition className="flex items-center gap-2 text-xl font-bold [font-stretch:115%] max-[379px]:text-base max-[379px]:gap-1.5 md:mr-4 md:gap-2.5" aria-label="DhanMantri, market overview">
+        <Link to="/" viewTransition className="flex items-center gap-2 text-xl font-bold [font-stretch:115%] max-[379px]:text-base max-[379px]:gap-1.5 md:mr-4 md:gap-2.5" aria-label="DhanMantri, home">
           <Logo /><span className="max-[339px]:hidden">DhanMantri</span>
         </Link>
         <nav aria-label="Main" className="hidden md:flex">
           {NAV.map(({ to, label }) => <NavLink key={to} to={to} end viewTransition className={navClass}>{label}</NavLink>)}
         </nav>
         <div className="ml-auto flex items-center md:gap-2">
-          <button type="button" onClick={openSearch} className="button button-quiet max-md:size-11 max-md:p-0" aria-label="Search stocks" aria-keyshortcuts="Control+K">
+          <button type="button" onClick={openSearch} className="button button-quiet max-lg:size-11 max-lg:p-0" aria-label="Search stocks" aria-keyshortcuts="Control+K">
             <Search size={18} aria-hidden="true" />
-            <span className="hidden md:inline">Search</span>
+            <span className="hidden lg:inline">Search</span>
             <kbd className="hidden rounded bg-line px-1.5 font-sans text-sm text-muted lg:inline">Ctrl K</kbd>
           </button>
           <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Use light theme" : "Use dark theme"} className="grid size-11 place-items-center rounded-full hover:bg-raised">
@@ -107,9 +110,10 @@ export default function Layout() {
           <AccountMenu />
         </div>
       </header>
+      </div>
 
       <main id="main" tabIndex={-1} className="flex-1 outline-none">
-        <Outlet />
+        <Outlet context={outlet} />
       </main>
 
       <footer className="page mt-20 flex flex-wrap items-center justify-between gap-x-10 gap-y-3 border-t border-line py-8 text-muted">

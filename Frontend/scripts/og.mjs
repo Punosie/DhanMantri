@@ -1,10 +1,11 @@
 // Renders the social preview images from the running app: node scripts/og.mjs [url]
+import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";
 
 const BASE = process.argv[2] ?? "http://localhost:4317";
 const PAGES = [
-  { name: "market", path: "/", title: "The NIFTY 50 at a glance", part: '[data-testid="heatmap"]' },
+  { name: "market", path: "/market", title: "The NIFTY 50 at a glance", part: '[data-testid="heatmap"]' },
   { name: "screener", path: "/screener", title: "Find stocks by value, dividend and return", part: "table" },
   { name: "compare", path: "/compare", title: "Compare stocks on one chart", part: '[data-testid="compare-chart"]' },
 ];
@@ -33,7 +34,15 @@ for (const { name, path, title, part } of PAGES) {
   </style><header>${logo}DhanMantri</header><h1>${title}</h1><img src="data:image/png;base64,${shot}">`);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
-  await sharp(await page.screenshot()).png({ palette: true, quality: 90 }).toFile(new URL(`${name}.png`, out).pathname.replace(/^\/(\w:)/, "$1"));
+  await sharp(await page.screenshot()).png({ palette: true, quality: 90 }).toFile(fileURLToPath(new URL(`${name}.png`, out)));
   await page.close();
 }
+// The home page is its own preview
+const home = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: "reduce" });
+await home.goto(BASE);
+// Only what still makes sense in a picture: no buttons or menus
+await home.addStyleTag({ content: "header nav, header > :last-child, h1 ~ div, .stage + .screen { display: none !important; } .stage { bottom: 0 !important; }" });
+await home.locator(".device-phone .tile").first().waitFor();
+await home.waitForTimeout(1500);
+await sharp(await home.screenshot()).png({ palette: true, quality: 90 }).toFile(fileURLToPath(new URL("home.png", out)));
 await browser.close();

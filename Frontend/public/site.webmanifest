@@ -3,7 +3,7 @@
   "short_name": "DhanMantri",
   "description": "NIFTY 50 heatmap, stock charts, comparisons and a practice portfolio.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/market",
   "display": "standalone",
   "background_color": "#141019",
   "theme_color": "#141019",

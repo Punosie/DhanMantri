@@ -32,7 +32,7 @@ test("unknown addresses are 404 and private pages are not indexed", async ({ req
 test("icons, social images and text files exist", async ({ request }) => {
   const manifest = await (await request.get("/site.webmanifest")).json();
   const files = ["/favicon.ico", "/favicon.svg", "/apple-touch-icon.png", "/robots.txt", "/llms.txt",
-    "/og/market.png", "/og/screener.png", "/og/compare.png", ...manifest.icons.map((i) => i.src)];
+    "/og/home.png", "/og/market.png", "/og/screener.png", "/og/compare.png", ...manifest.icons.map((i) => i.src)];
   for (const file of files) {
     const response = await request.get(file);
     expect(response.status(), file).toBe(200);
@@ -41,7 +41,7 @@ test("icons, social images and text files exist", async ({ request }) => {
 });
 
 test("the app keeps title, canonical and description current", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/market");
   await tiles(page).first().click();
   await expect(page).toHaveTitle(/share price chart/);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/stocks\/[a-z0-9-]+$/);
@@ -54,7 +54,7 @@ test("first load stays within budget", async ({ page }) => {
   });
   const started = Date.now();
   await page.goto("/");
-  await expect(tiles(page)).toHaveCount(50);
+  await expect(page.locator(".device-laptop .tile")).toHaveCount(50);
   const ready = Date.now() - started;
   const lcp = await page.evaluate(() => new Promise((resolve) => {
     new PerformanceObserver((list) => resolve(list.getEntries().at(-1).startTime)).observe({ type: "largest-contentful-paint", buffered: true });

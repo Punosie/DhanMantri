@@ -1,6 +1,7 @@
 // Runs after `vite build`. Writes one HTML file per page with its own title, description,
 // structured data and readable content, plus the sitemap and a snapshot of today's prices.
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { HERO } from "../src/lib/landing.js";
 import { FAQ, pageMeta, SITE, STATIC_PATHS } from "../src/lib/seo.js";
 
 const dist = new URL(`../${process.argv[2] ?? "dist"}/`, import.meta.url);
@@ -44,7 +45,12 @@ const body = (path, meta) => {
     : stock
       ? `${stock.note ? `<p>${escape(stock.note)}</p>` : ""}<h2>More stocks</h2>${list(stocks.filter((s) => s !== stock && (s.sector === stock.sector || s.type === "index")))}`
       : "";
-  return `<header class="page flex h-18 items-center gap-6"><a href="/" class="text-xl font-bold">DhanMantri</a><nav aria-label="Main" class="hidden gap-6 text-muted md:flex">${link("/", "Market")}${link("/screener", "Screener")}${link("/compare", "Compare")}</nav></header>
+  const header = (tone) => `<div class="${tone}"><header class="page flex h-18 items-center gap-6"><a href="/" class="text-xl font-bold">DhanMantri</a><nav aria-label="Main" class="hidden gap-6 text-muted md:flex">${link("/market", "Market")}${link("/screener", "Screener")}${link("/compare", "Compare")}</nav></header></div>`;
+  if (path === "/") {
+    return `${header("on-brand bg-ground text-text")}
+<main><section class="${HERO.section}"><div class="${HERO.row}"><div class="${HERO.copy}"><h1 class="${HERO.heading}">${escape(HERO.title)}</h1><p class="${HERO.lead}">${escape(HERO.text)}</p></div></div></section><div class="page">${extra}</div></main>`;
+  }
+  return `${header("")}
 <main class="page pt-4 md:pt-8"><h1 class="text-[clamp(2.1rem,4.6vw,4rem)]">${escape(meta.heading)}</h1><p class="mt-3 max-w-prose text-muted">${escape(meta.text)}</p><div class="mt-[100vh]">${extra}</div></main>`;
 };
 
