@@ -169,7 +169,7 @@ def summarize(columns):
     }
 
 
-def fundamentals(info):
+def fundamentals(info, close=None):
     """The company figures we show; None for anything Yahoo does not report."""
     stats = {ours: _number(info.get(theirs)) for ours, theirs in INFO_FIELDS.items()}
     if stats["roe"] is not None:
@@ -177,6 +177,6 @@ def fundamentals(info):
     if stats["marketCap"] is None:
         # Yahoo leaves this out at times while still reporting its two parts
         shares = _number(info.get("impliedSharesOutstanding")) or _number(info.get("sharesOutstanding"))
-        price = _number(info.get("currentPrice")) or _number(info.get("regularMarketPrice"))
+        price = _number(info.get("currentPrice")) or close
         stats["marketCap"] = round(shares * price) if shares and price else None
     return {"stats": stats, "industry": info.get("industry"), "website": info.get("website")}

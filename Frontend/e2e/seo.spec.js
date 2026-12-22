@@ -67,11 +67,13 @@ test("first load stays within budget", async ({ page }) => {
 
 test("a second visit to a stock uses the loaded history", async ({ page }) => {
   let requests = 0;
-  page.on("request", (r) => { if (r.url().includes("/candles")) requests += 1; });
+  // Other pages load the index history, so count this stock's only
+  page.on("request", (r) => { if (r.url().includes("/TCS.NS/candles")) requests += 1; });
   await page.goto("/stocks/tcs");
   await expect(canvas(page, "price-chart")).toBeVisible();
-  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Screener" }).click();
+  await expect(page.getByRole("heading", { name: "Stock screener" })).toBeVisible();
   await page.goBack();
   await expect(canvas(page, "price-chart")).toBeVisible();
-  expect(requests).toBeLessThanOrEqual(2);
+  expect(requests).toBe(1);
 });

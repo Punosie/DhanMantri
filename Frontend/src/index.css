@@ -66,8 +66,8 @@
     font-variant-numeric: tabular-nums;
     scrollbar-color: var(--line) transparent;
   }
-  h1, h2, h3 { text-wrap: balance; line-height: 1.08; }
-  h1, h2 { font-stretch: 118%; font-weight: 700; letter-spacing: -0.015em; }
+  h1, h2, h3, .headline { text-wrap: balance; line-height: 1.08; }
+  h1, h2, .headline { font-stretch: 118%; font-weight: 700; letter-spacing: -0.015em; }
   button, [role="option"], summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; opacity: 0.55; }
   :focus-visible { outline: 3px solid var(--brand-text); outline-offset: 2px; border-radius: 4px; }

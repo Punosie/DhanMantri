@@ -12,6 +12,20 @@ test("the market page shows all 50 companies and switches period without a reque
   expect(requests).toEqual([]);
 });
 
+for (const width of [1440, 1100, 412]) {
+  test(`the map stays still when the period changes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(tiles(page).first()).toBeVisible();
+    const top = () => page.getByTestId("heatmap").evaluate((map) => Math.round(map.getBoundingClientRect().top + window.scrollY));
+    const before = await top();
+    for (const name of ["Month", "Year", "Day"]) {
+      await page.getByRole("radio", { name }).check();
+      expect(await top()).toBe(before);
+    }
+  });
+}
+
 test("moving between pages never reloads the document", async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => { window.sameDocument = true; });

@@ -28,6 +28,13 @@ const headline = (rose, total, spoken) => {
   return rose >= total / 2 ? `${rose} of ${total} stocks rose ${spoken}` : `${total - rose} of ${total} stocks fell ${spoken}`;
 };
 
+const headlineFor = (period, members, lastDate) => {
+  const changes = members.map(period.changeOf).filter((change) => change != null);
+  return headline(changes.filter((change) => change > 0).length, changes.length, period.spoken(lastDate));
+};
+
+const HEADLINE = "col-start-1 row-start-1 max-w-[24ch] text-[clamp(2.1rem,4.6vw,4rem)]";
+
 function StockRows({ title, stocks, changeOf, id }) {
   return (
     <section aria-labelledby={id}>
@@ -59,16 +66,23 @@ export default function Market() {
 
   const known = members.filter((s) => period.changeOf(s) != null);
   const ranked = [...known].sort((a, b) => period.changeOf(b) - period.changeOf(a));
-  const rose = known.filter((s) => period.changeOf(s) > 0).length;
   const index = bySymbol.get(INDEX);
   const watched = watchlist.map((s) => bySymbol.get(s)).filter(Boolean);
 
   return (
     <>
       <div className="page flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-4 pb-6 md:pt-8">
-        <h1 className="max-w-[24ch] flex-1 basis-[26rem] text-[clamp(2.1rem,4.6vw,4rem)]">
-          {data ? headline(rose, known.length, period.spoken(data.lastDate)) : "The NIFTY 50 at a glance"}
-        </h1>
+        <div className="grid flex-1 basis-[26rem] items-end">
+          <h1 className={HEADLINE}>
+            {data ? headlineFor(period, members, data.lastDate) : "The NIFTY 50 at a glance"}
+          </h1>
+          {/* Holds room for every period's headline, so choosing one never moves the map */}
+          {PERIODS.map((p) => (
+            <p key={p.id} aria-hidden="true" className={`${HEADLINE} headline invisible select-none`}>
+              {data ? headlineFor(p, members, data.lastDate) : `30 of 50 stocks rose ${p.spoken("2026-01-07")}`}
+            </p>
+          ))}
+        </div>
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
           {index && (
             <Link to="/stocks/nifty-50" viewTransition onPointerEnter={() => prefetchStock(INDEX)} className="group">
