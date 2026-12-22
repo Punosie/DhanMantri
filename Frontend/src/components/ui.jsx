@@ -87,7 +87,7 @@ export function Dialog({ title, onClose, children, className = "", bare = false 
       aria-label={title}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onPointerDown={(event) => event.target === event.currentTarget && onClose()}
-      className={`m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl bg-raised p-0 ${className}`}
+      className={`surface m-auto w-[min(34rem,calc(100vw-2rem))] rounded-2xl bg-raised p-0 text-text ${className}`}
     >
       {bare ? children : (
         <div className="p-6">

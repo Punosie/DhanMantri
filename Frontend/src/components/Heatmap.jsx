@@ -1,26 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useViewTransitionState } from "react-router";
 import { percent, price } from "../lib/format";
 import { prefetchStock } from "../lib/queries";
 import { heat, PALETTE, useTheme } from "../lib/theme";
 import { squarify } from "../lib/treemap";
+import { useSize } from "../lib/useSize";
 
 const GAP = 2;
 const SECTOR_LABEL = 22;
-
-const useSize = () => {
-  const ref = useRef(null);
-  const [size, setSize] = useState(null);
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      setSize({ width: Math.round(width), height: Math.round(height) });
-    });
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, size];
-};
 
 const layout = (stocks, { width, height }) => {
   const sectors = new Map();
@@ -52,11 +39,20 @@ const fit = (text, w, h, withChange) => {
   return { fontSize: size, fontStretch: `${stretch}%` };
 };
 
-function Tile({ stock, x, y, w, h, change, label, order, awake, colors, onTrack }) {
+function Tile({ stock, x, y, w, h, change, label, order, awake, colors, onTrack, display }) {
   const path = `/stocks/${stock.slug}`;
   const opening = useViewTransitionState(path);
   const showChange = h > 46 && w > 52;
   const type = fit(stock.ticker, w, h, showChange);
+  const className = `tile absolute flex flex-col items-center justify-center overflow-hidden leading-none ${awake ? "" : "tile-wake"}`;
+  const style = { left: x, top: y, width: w - GAP, height: h - GAP, "--order": order, ...colors };
+  const face = (
+    <>
+      {type.fontSize >= 8 && <span className="font-bold whitespace-nowrap" style={type}>{stock.ticker}</span>}
+      {showChange && <span className="mt-[0.35em] font-medium" style={{ fontSize: Math.min(Math.max(type.fontSize * 0.42, 12), 24) }}>{percent(change)}</span>}
+    </>
+  );
+  if (display) return <div className={className} style={style}>{face}</div>;
   return (
     <Link
       to={path}
@@ -65,18 +61,21 @@ function Tile({ stock, x, y, w, h, change, label, order, awake, colors, onTrack 
       onPointerEnter={() => prefetchStock(stock.symbol)}
       onFocus={() => prefetchStock(stock.symbol)}
       onPointerMove={(event) => onTrack(event, stock)}
-      className={`tile absolute flex flex-col items-center justify-center overflow-hidden leading-none ${awake ? "" : "tile-wake"}`}
-      style={{ left: x, top: y, width: w - GAP, height: h - GAP, "--order": order, viewTransitionName: opening ? "stock" : undefined, ...colors }}
+      className={className}
+      style={{ ...style, viewTransitionName: opening ? "stock" : undefined }}
     >
-      {type.fontSize >= 8 && <span className="font-bold whitespace-nowrap" style={type}>{stock.ticker}</span>}
-      {showChange && <span className="mt-[0.35em] font-medium" style={{ fontSize: Math.min(Math.max(type.fontSize * 0.42, 12), 24) }}>{percent(change)}</span>}
+      {face}
     </Link>
   );
 }
 
-export default function Heatmap({ stocks, changeOf, full, label }) {
+const FULL_PAGE = "h-[max(34rem,calc(100dvh-19rem))] max-md:h-[44rem]";
+
+/** `display` draws the map as a picture on a device: always dark, nothing to click or read out. */
+export default function Heatmap({ stocks, changeOf, full, label, className = FULL_PAGE, display = false }) {
   const [ref, size] = useSize();
-  const theme = useTheme();
+  const chosen = useTheme();
+  const theme = display ? "dark" : chosen;
   const [hover, setHover] = useState(null);
   const [awake, setAwake] = useState(false);
   const sectors = useMemo(() => (size?.width ? layout(stocks, size) : []), [stocks, size]);
@@ -92,6 +91,8 @@ export default function Heatmap({ stocks, changeOf, full, label }) {
     return () => clearTimeout(timer);
   }, [sectors.length, awake]);
 
+  const [Group, Label] = display ? ["div", "p"] : ["section", "h2"];
+
   const track = (event, stock) => {
     if (event.pointerType === "touch") return;
     const box = ref.current.getBoundingClientRect();
@@ -99,13 +100,13 @@ export default function Heatmap({ stocks, changeOf, full, label }) {
   };
 
   return (
-    <div ref={ref} data-testid="heatmap" className="relative h-[max(34rem,calc(100dvh-19rem))] w-full max-md:h-[44rem]" onPointerLeave={() => setHover(null)}>
+    <div ref={ref} data-testid={display ? undefined : "heatmap"} aria-hidden={display || undefined} className={`relative w-full ${className}`} onPointerLeave={() => setHover(null)}>
       {sectors.map((sector) => (
-        <section key={sector.name} aria-label={sector.name}>
+        <Group key={sector.name} aria-label={display ? undefined : sector.name}>
           {sector.labelled && (
-            <h2 className="absolute truncate px-1 text-sm font-medium tracking-normal text-muted [font-stretch:100%]" style={{ left: sector.x, top: sector.y + 2, width: sector.w - GAP, lineHeight: `${SECTOR_LABEL - 2}px` }}>
+            <Label className="absolute truncate px-1 text-sm font-medium tracking-normal text-muted [font-stretch:100%]" style={{ left: sector.x, top: sector.y + 2, width: sector.w - GAP, lineHeight: `${SECTOR_LABEL - 2}px` }}>
               {sector.name}
-            </h2>
+            </Label>
           )}
           {sector.tiles.map(({ item: { stock }, ...box }) => (
             <Tile
@@ -118,9 +119,10 @@ export default function Heatmap({ stocks, changeOf, full, label }) {
               awake={awake}
               colors={heat(changeOf(stock), full, PALETTE[theme])}
               onTrack={track}
+              display={display}
             />
           ))}
-        </section>
+        </Group>
       ))}
       {hover && (
         <div

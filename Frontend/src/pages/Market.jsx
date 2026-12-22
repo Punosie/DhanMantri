@@ -1,37 +1,13 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router";
+import { Link, useViewTransitionState } from "react-router";
 import Heatmap from "../components/Heatmap";
 import News from "../components/News";
-import Story from "../components/Story";
 import { Change, LoadError, Segmented, Spark } from "../components/ui";
 import { INDEX } from "../lib/catalog";
-import { day, decimal, price, weekday } from "../lib/format";
+import { day, decimal, price } from "../lib/format";
+import { headlineFor, PERIODS, ranked } from "../lib/market";
 import { prefetchStock, useMarket } from "../lib/queries";
-import { FAQ } from "../lib/seo";
 import { useUserData } from "../lib/userData";
-
-const PERIODS = [
-  { id: "day", label: "Day", full: 2, spoken: (date) => `on ${weekday(date)}`, changeOf: (s) => s.quote.changePct },
-  { id: "1m", label: "Month", full: 9, spoken: () => "over the past month", changeOf: (s) => s.returns["1m"] },
-  { id: "1y", label: "Year", full: 28, spoken: () => "over the past year", changeOf: (s) => s.returns["1y"] },
-];
-
-const EXPLORE = [
-  { to: "/compare", title: "Compare four stocks", text: "Put them on one chart from the same starting day and see who really grew most." },
-  { to: "/screener?sort=yield", title: "Find what pays", text: "Sort every company by dividend, valuation or past return." },
-  { to: "/portfolio", title: "Practise for free", text: "Buy at any past closing price with no real money, and see if you beat the NIFTY 50." },
-];
-
-const headline = (rose, total, spoken) => {
-  if (rose >= total * 0.75) return `Up almost everywhere: ${rose} of ${total} stocks rose ${spoken}`;
-  if (rose <= total * 0.25) return `Down almost everywhere: ${total - rose} of ${total} stocks fell ${spoken}`;
-  return rose >= total / 2 ? `${rose} of ${total} stocks rose ${spoken}` : `${total - rose} of ${total} stocks fell ${spoken}`;
-};
-
-const headlineFor = (period, members, lastDate) => {
-  const changes = members.map(period.changeOf).filter((change) => change != null);
-  return headline(changes.filter((change) => change > 0).length, changes.length, period.spoken(lastDate));
-};
 
 const HEADLINE = "col-start-1 row-start-1 max-w-[24ch] text-[clamp(2.1rem,4.6vw,4rem)]";
 
@@ -64,13 +40,15 @@ export default function Market() {
   const period = PERIODS.find((p) => p.id === periodId);
   const members = useMemo(() => data?.stocks.filter((s) => s.inNifty50) ?? [], [data]);
 
-  const known = members.filter((s) => period.changeOf(s) != null);
-  const ranked = [...known].sort((a, b) => period.changeOf(b) - period.changeOf(a));
+  const order = ranked(members, period.changeOf);
   const index = bySymbol.get(INDEX);
   const watched = watchlist.map((s) => bySymbol.get(s)).filter(Boolean);
 
+  // The laptop screen on the home page grows into this page
+  const fromHome = useViewTransitionState("/");
+
   return (
-    <>
+    <div style={{ viewTransitionName: fromHome ? "market" : undefined }}>
       <div className="page flex flex-wrap items-end justify-between gap-x-10 gap-y-5 pt-4 pb-6 md:pt-8">
         <div className="grid flex-1 basis-[26rem] items-end">
           <h1 className={HEADLINE}>
@@ -103,39 +81,12 @@ export default function Market() {
 
       {data && (
         <div className="page mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
-          <StockRows id="gainers" title="Biggest gains" stocks={ranked.slice(0, 5)} changeOf={period.changeOf} />
-          <StockRows id="losers" title="Biggest losses" stocks={ranked.slice(-5).reverse()} changeOf={period.changeOf} />
+          <StockRows id="gainers" title="Biggest gains" stocks={order.slice(0, 5)} changeOf={period.changeOf} />
+          <StockRows id="losers" title="Biggest losses" stocks={order.slice(-5).reverse()} changeOf={period.changeOf} />
         </div>
       )}
 
-      <Story />
-
-      <section className="page mt-24" aria-label="More to explore">
-        <ul>
-          {EXPLORE.map(({ to, title, text }) => (
-            <li key={to} className="border-b border-line first:border-t">
-              <Link to={to} viewTransition className="group grid items-baseline gap-x-10 gap-y-2 py-8 md:grid-cols-2">
-                <span className="text-[clamp(1.9rem,3.6vw,3.2rem)] leading-tight font-bold transition-[font-stretch,color] duration-300 [font-stretch:100%] group-hover:text-brand-text group-hover:[font-stretch:125%] group-focus-visible:[font-stretch:125%]">{title}</span>
-                <span className="max-w-prose text-lg text-muted">{text}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <News />
-
-      <section className="page mt-20" aria-labelledby="faq">
-        <h2 id="faq" className="text-3xl">Good to know</h2>
-        <div className="mt-4 max-w-3xl">
-          {FAQ.map(([question, answer]) => (
-            <details key={question} className="border-b border-line py-1">
-              <summary className="py-3 text-lg font-semibold">{question}</summary>
-              <p className="pb-4 text-muted">{answer}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-    </>
+    </div>
   );
 }

@@ -12,7 +12,8 @@
 
 /* Plum ink, marigold for the brand, peacock and rani for gains and losses.
    src/lib/theme.js holds the same values for the canvas charts. */
-:root {
+/* .screen is a device showing the app, always dark; .surface is a layer opened from a coloured area */
+:root, .surface, .screen {
   --ground: #141019;
   --raised: #1e1825;
   --sunken: #0e0b12;
@@ -20,6 +21,7 @@
   --text: #f5f0f7;
   --muted: #aa9fb3;
   --brand: #f5a81c;
+  --on-brand: #1c1003;
   --brand-text: #f5a81c;
   --gain-text: #3fd0bb;
   --loss-text: #ff7aa8;
@@ -27,7 +29,7 @@
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
+:root[data-theme="light"], [data-theme="light"] .surface {
   --ground: #f6f3f8;
   --raised: #ffffff;
   --sunken: #ebe5ef;
@@ -41,6 +43,18 @@
   color-scheme: light;
 }
 
+/* Marigold and the other full colour areas: ink takes the part of the brand colour */
+.on-brand {
+  --ground: #f5a81c;
+  --raised: rgb(20 16 25 / 0.1);
+  --line: rgb(20 16 25 / 0.2);
+  --text: #141019;
+  --muted: #453008;
+  --brand: #141019;
+  --on-brand: #ffffff;
+  --brand-text: #141019;
+}
+
 @theme inline {
   --color-ground: var(--ground);
   --color-raised: var(--raised);
@@ -49,6 +63,7 @@
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
+  --color-on-brand: var(--on-brand);
   --color-brand-text: var(--brand-text);
   --color-gain: var(--gain-text);
   --color-loss: var(--loss-text);
@@ -98,7 +113,7 @@
 
 @utility button-primary {
   background: var(--brand);
-  color: #1c1003;
+  color: var(--on-brand);
   &:hover { background: color-mix(in oklab, var(--brand), white 18%); }
 }
 
@@ -137,6 +152,44 @@
 
 /* A chosen tile grows into the stock page */
 ::view-transition-group(stock) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+
+/* The laptop screen on the home page grows into the market page */
+::view-transition-group(market) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+
+/* Devices beside a text column. The laptop runs off the right edge; sizes inside follow its width. */
+.stage { position: relative; display: block; margin: 3rem 0 -7rem; }
+.device-laptop { display: none; }
+.device-phone { width: min(19rem, 76vw); margin-inline: auto; font-size: min(1rem, 4vw); }
+.device-alone { display: block; position: relative; width: 150vw; margin-left: 1.5rem; font-size: 0.6rem; }
+@media (min-width: 48rem) {
+  .stage {
+    --laptop: clamp(44rem, min(64vw, (100dvh - 15rem) * 1.52), 92rem);
+    position: absolute; inset: 0 0 4.5rem; margin: 0; pointer-events: none;
+  }
+  .device-laptop, .device-alone {
+    display: block; position: absolute; top: 50%; left: max(44vw, 100vw - var(--laptop) * 1.02); width: var(--laptop);
+    margin: 0; translate: 0 -50%; font-size: calc(var(--laptop) / 78); pointer-events: auto;
+  }
+  .device-phone {
+    position: absolute; bottom: 1.5rem; left: calc(max(44vw, 100vw - var(--laptop) * 1.02) - var(--laptop) * 0.07);
+    width: calc(var(--laptop) * 0.225); margin: 0; font-size: calc(var(--laptop) / 92); pointer-events: auto;
+  }
+}
+
+/* One arrival: laptop, then phone, then the map lights up */
+.stage[data-testid] .device-laptop { animation: arrive 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.stage[data-testid] .device-phone { animation: arrive 0.9s 0.12s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+@keyframes arrive { from { transform: translateY(5rem) rotate(1.2deg); opacity: 0; } }
+
+/* Each colour slides over the one before it */
+.band { position: relative; display: flex; flex-direction: column; overflow: clip; color: var(--text); }
+.band .stage { inset: 0; }
+@media (min-width: 48rem) {
+  .band { min-height: min(100dvh, 62rem); }
+}
+@media (min-width: 48rem) and (min-height: 40rem) and (max-height: 62rem) {
+  .band { position: sticky; top: 0; }
+}
 
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
 

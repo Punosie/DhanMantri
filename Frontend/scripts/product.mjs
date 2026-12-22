@@ -1,4 +1,5 @@
-// Renders the README's product images from the running app: node scripts/product.mjs [url]
+// Renders the product images for the home page and the README from the running app:
+// node scripts/product.mjs [url]
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
@@ -7,8 +8,8 @@ import sharp from "sharp";
 const BASE = process.argv[2] ?? "http://localhost:4317";
 const file = (path) => fileURLToPath(new URL(path, import.meta.url));
 const OUT = file("../../docs/assets/");
-await mkdir(OUT, { recursive: true });
-const logo = await readFile(file("../public/favicon.svg"), "utf8");
+const SITE_IMAGES = file("../public/product/");
+await Promise.all([OUT, SITE_IMAGES].map((folder) => mkdir(folder, { recursive: true })));
 const font = (await readFile(file("../public/fonts/anek-latin.woff2"))).toString("base64");
 
 // A made-up practice portfolio
@@ -23,7 +24,7 @@ const DATA = {
 
 const browser = await chromium.launch();
 
-const capture = async ({ path, theme = "dark", size = [1440, 900], wait, act }) => {
+const capture = async ({ path, theme = "dark", size = [1440, 900], wait, act, save }) => {
   const mobile = size[0] < 600;
   const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: mobile ? 2 : 1.5, reducedMotion: "reduce" });
   await context.addInitScript(([t, data]) => {
@@ -35,21 +36,23 @@ const capture = async ({ path, theme = "dark", size = [1440, 900], wait, act }) 
   await page.locator(wait).first().waitFor({ timeout: 60_000 });
   await act?.(page);
   await page.waitForTimeout(1500);
-  const image = (await page.screenshot()).toString("base64");
+  const png = await page.screenshot();
+  // The home page shows these in its laptops and phones
+  if (save) await sharp(png).resize(mobile ? 780 : 1440).webp({ quality: 84 }).toFile(`${SITE_IMAGES}${save}.webp`);
+  const image = png.toString("base64");
   await context.close();
   return `data:image/png;base64,${image}`;
 };
 
 const MAP = '[data-testid="heatmap"] a';
 const CHART = '[data-testid="price-chart"] canvas';
-const [market, marketPhone, stock, stockPhone, compare, portfolio, light] = await Promise.all([
-  capture({ path: "/", wait: MAP }),
-  capture({ path: "/", wait: MAP, size: [390, 844] }),
-  capture({ path: "/stocks/bhartiartl", wait: CHART, act: async (page) => { await page.getByRole("radio", { name: "5 years" }).check(); } }),
-  capture({ path: "/stocks/titan", wait: CHART, size: [390, 844], theme: "light" }),
-  capture({ path: "/compare?s=tcs,icicibank,titan,nifty-50&range=5y", wait: '[data-testid="compare-chart"] canvas' }),
-  capture({ path: "/portfolio", wait: '[data-testid="portfolio-value"]' }),
-  capture({ path: "/", wait: MAP, theme: "light" }),
+const [market, stock, stockPhone, compare, portfolio, light] = await Promise.all([
+  capture({ path: "/market", wait: MAP }),
+  capture({ path: "/stocks/bhartiartl", save: "stock", wait: CHART, act: async (page) => { await page.getByRole("radio", { name: "5 years" }).check(); } }),
+  capture({ path: "/stocks/titan", save: "stock-phone", wait: CHART, size: [390, 844], theme: "light" }),
+  capture({ path: "/compare?s=tcs,icicibank,titan,nifty-50&range=5y", save: "compare", wait: '[data-testid="compare-chart"] canvas' }),
+  capture({ path: "/portfolio", save: "portfolio", wait: '[data-testid="portfolio-value"]' }),
+  capture({ path: "/market", wait: MAP, theme: "light" }),
 ]);
 
 const CSS = `
@@ -59,9 +62,6 @@ const CSS = `
   h1 { font: 800 92px/0.98 Anek; font-stretch: 122%; letter-spacing: -0.02em; }
   h2 { font: 800 54px/1.02 Anek; font-stretch: 120%; letter-spacing: -0.02em; text-wrap: balance; }
   p { font-size: 27px; line-height: 1.35; font-weight: 500; }
-  .brand { display: flex; align-items: center; gap: 14px; font: 700 34px Anek; font-stretch: 115%; }
-  .brand svg { width: 46px; height: 46px; }
-  .brand svg path[mask] { fill: #141019; }
   .laptop { position: absolute; }
   .laptop img { display: block; width: 100%; border: 14px solid #0c0910; border-radius: 22px 22px 0 0; }
   .laptop::after { content: ""; display: block; height: 22px; margin: 0 -7%; background: #2a2333; border-radius: 3px 3px 22px 22px; }
@@ -80,12 +80,13 @@ const scene = async (name, [width, height], html, background) => {
 const laptop = (src, style) => `<div class="laptop" style="${style}"><img src="${src}"></div>`;
 const phone = (src, style) => `<div class="phone" style="${style}"><img src="${src}"></div>`;
 
-await scene("hero", [1800, 1000], `
-  <div style="position:absolute;left:80px;top:72px" class="brand">${logo}DhanMantri</div>
-  <h1 style="position:absolute;left:80px;top:180px;width:620px">See the whole market at once</h1>
-  <p style="position:absolute;left:80px;top:600px;width:470px">A free, open source home for the NIFTY 50: heatmap, charts, comparisons and a practice portfolio.</p>
-  ${laptop(market, "left:720px;top:130px;width:1200px")}
-  ${phone(marketPhone, "left:590px;top:400px;width:270px")}`);
+// The README opens with the home page itself
+const home = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1.25, reducedMotion: "reduce" });
+await home.goto(BASE);
+await home.locator(".device-phone .tile").first().waitFor();
+await home.waitForTimeout(1500);
+await sharp(await home.screenshot()).webp({ quality: 88 }).toFile(`${OUT}hero.webp`);
+await home.close();
 
 await scene("stock", [1500, 860], `
   <h2 style="position:absolute;left:70px;top:70px;width:470px">Every stock, back to 2000</h2>
@@ -110,18 +111,23 @@ await scene("themes", [1500, 860], `
 // A short clip: tiles light up, the period changes, and the story grows with the scroll
 const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const page = await context.newPage();
+const mapReady = page.locator(".device-laptop .tile").first();
 await page.goto(BASE);
-await page.locator(MAP).first().waitFor();
-await page.evaluate(() => fetch("/snapshot.json").catch(() => {}));
+await mapReady.waitFor();
 await page.reload();
 const frames = [];
 const shoot = async (count) => {
   for (let i = 0; i < count; i += 1) frames.push(await sharp(await page.screenshot()).resize(960).png().toBuffer());
 };
+await mapReady.waitFor();
+await shoot(14);
+await page.getByRole("link", { name: "Open today’s market" }).first().click();
 await page.locator(MAP).first().waitFor();
 await shoot(12);
 await page.getByRole("radio", { name: "Year" }).check();
 await shoot(10);
+await page.goBack();
+await mapReady.waitFor();
 const top = await page.evaluate(() => document.getElementById("story").closest("section").offsetTop);
 const length = await page.evaluate(() => document.getElementById("story").closest("section").offsetHeight - window.innerHeight);
 await page.evaluate((y) => window.scrollTo(0, y), top);
@@ -132,5 +138,5 @@ for (let i = 0; i <= 28; i += 1) {
   await shoot(1);
 }
 await shoot(8);
-await sharp(frames, { join: { animated: true } }).webp({ quality: 72, delay: frames.map(() => 110), loop: 0 }).toFile(`${OUT}tour.webp`);
+await sharp(frames, { join: { animated: true } }).webp({ quality: 86, delay: frames.map(() => 110), loop: 0 }).toFile(`${OUT}tour.webp`);
 await browser.close();

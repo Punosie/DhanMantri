@@ -7,7 +7,7 @@ import "./index.css";
 import Layout from "./components/Layout";
 import { AccountProvider } from "./lib/account";
 import { queryClient } from "./lib/queries";
-import Market from "./pages/Market";
+import Home from "./pages/Home";
 import NotFound, { PageError } from "./pages/NotFound";
 
 const page = (load) => () => load().then((module) => ({ Component: module.default }));
@@ -19,7 +19,8 @@ const router = createBrowserRouter([
       {
         ErrorBoundary: PageError,
         children: [
-          { index: true, Component: Market },
+          { index: true, Component: Home },
+          { path: "market", lazy: page(() => import("./pages/Market")) },
           { path: "stocks/:slug", lazy: page(() => import("./pages/Stock")) },
           { path: "screener", lazy: page(() => import("./pages/Screener")) },
           { path: "compare", lazy: page(() => import("./pages/Compare")) },

@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.1.0 (December 2026)
+
+### Added
+- A home page that shows today's market on a laptop and a phone, drawn from the day's data
+- Clicking the laptop grows its screen into the market page
+
+### Changed
+- The market heatmap moved from `/` to `/market`, and the installed app opens there
+
+### Fixed
+- The header no longer runs off the screen on tablets
+
 ## 3.0.0 (December 2026)
 
 ### Added
