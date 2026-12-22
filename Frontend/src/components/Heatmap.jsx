@@ -24,9 +24,10 @@ const useSize = () => {
 
 const layout = (stocks, { width, height }) => {
   const sectors = new Map();
+  // A company whose value is unknown is drawn small rather than left out
+  const smallest = Math.min(...stocks.map((stock) => stock.stats?.marketCap || Infinity));
   for (const stock of stocks) {
-    const weight = stock.stats?.marketCap ?? 0;
-    if (!weight) continue;
+    const weight = stock.stats?.marketCap || (Number.isFinite(smallest) ? smallest : 1);
     const sector = sectors.get(stock.sector) ?? { name: stock.sector, weight: 0, stocks: [] };
     // A gentle root keeps small companies readable without losing the order
     const eased = weight ** 0.8;

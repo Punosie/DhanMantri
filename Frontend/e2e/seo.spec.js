@@ -12,6 +12,9 @@ test("every address in the sitemap is a complete page", async ({ request, baseUR
     expect(response.status(), url).toBe(200);
     expect(html, url).toContain(`<link rel="canonical" href="${url}" />`);
     expect(html, url).not.toContain("noindex");
+    expect(html, url).toMatch(/<meta name="description" content="[^"]{50,}"/);
+    expect(html, url).toContain('<meta name="keywords"');
+    expect(html, url).toContain('<meta property="og:image"');
     expect(html.match(/<h1/g), url).toHaveLength(1);
     const data = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(html)[1]);
     expect(data["@graph"].length, url).toBeGreaterThan(0);

@@ -49,12 +49,17 @@ def stored_tails():
 def save_symbol(entry, columns, summary, company):
     """Replace a symbol's history and refresh its summary.
 
-    Without `company` the previous company figures stay in place.
+    Without `company` the previous company figures stay in place, and an unknown
+    market value never replaces a known one: it sizes the stock on the heatmap.
     """
     symbol = entry["symbol"]
     db = get_db()
     db.candles.replace_one({"_id": symbol}, {"_id": symbol, **columns}, upsert=True)
-    fields = {k: v for k, v in entry.items() if k != "symbol"} | summary | (company or {})
+    fields = {k: v for k, v in entry.items() if k != "symbol"} | summary
+    if company:
+        fields |= {k: v for k, v in company.items() if k != "stats"}
+        fields |= {f"stats.{k}": v for k, v in company["stats"].items()
+                   if k != "marketCap" or v is not None}
     db.stocks.update_one({"_id": symbol}, {"$set": fields}, upsert=True)
 
 

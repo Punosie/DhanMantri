@@ -23,6 +23,7 @@ const PAGES = {
     title: "DhanMantri: NIFTY 50 heatmap, stock charts and SIP calculator",
     description: "See the whole NIFTY 50 at a glance, chart 25 years of prices, compare stocks and find out what a past investment or SIP would be worth today. Free.",
     heading: "The NIFTY 50 at a glance",
+    keywords: ["NIFTY 50", "NIFTY 50 heatmap", "Indian stock market", "NSE stocks", "stock charts", "SIP calculator"],
     text: "A daily heatmap of India's 50 largest listed companies, with charts, comparisons, a stock screener and a practice portfolio.",
     image: "/og/market.png",
     graph: [
@@ -36,6 +37,7 @@ const PAGES = {
     title: "NIFTY 50 stock screener: P/E, dividend yield and returns | DhanMantri",
     description: "Sort and filter NIFTY 50 stocks by sector, P/E ratio, dividend yield, market value and returns over 1 month to 5 years.",
     heading: "Stock screener",
+    keywords: ["stock screener", "NIFTY 50 P/E", "high dividend stocks India", "NSE stocks by market cap"],
     text: "Sort and filter NIFTY 50 companies by sector, valuation, dividend yield and past returns.",
     image: "/og/screener.png",
     graph: [crumbs(["Market", "/"], ["Screener", "/screener"])],
@@ -44,6 +46,7 @@ const PAGES = {
     title: "Compare Indian stocks on one chart | DhanMantri",
     description: "Put up to four NIFTY 50 stocks on one chart and compare their total returns over 1 month to 10 years, dividends included.",
     heading: "Compare stocks",
+    keywords: ["compare stocks", "stock comparison India", "NIFTY 50 returns", "total return chart"],
     text: "See how up to four stocks performed against each other from the same starting day, dividends included.",
     image: "/og/compare.png",
     graph: [crumbs(["Market", "/"], ["Compare", "/compare"])],
@@ -78,6 +81,9 @@ const stockPage = (stock) => {
     title: isIndex ? "NIFTY 50 chart, history and returns | DhanMantri" : `${stock.name} share price chart and returns (${stock.ticker}) | DhanMantri`,
     description: `${label} price chart with full history, returns from 1 week to 5 years and technical indicators. See what a past investment or SIP would be worth today.`,
     heading: stock.name,
+    keywords: isIndex
+      ? ["NIFTY 50", "NIFTY 50 chart", "NIFTY 50 history", "NIFTY 50 returns", "NIFTY SIP calculator"]
+      : [stock.name, stock.ticker, `${stock.ticker} share price`, `${stock.name} share price`, `${stock.ticker} chart`, `${stock.ticker} returns`, stock.sector],
     text: listing,
     image: "/og/market.png",
     canonical: path,
@@ -97,6 +103,7 @@ export const pageMeta = (path, bySlug) => {
     canonical: path,
     image: "/og/market.png",
     graph: [],
+    keywords: [],
     ...page,
     robots: page.noindex ? "noindex, follow" : "index, follow, max-image-preview:large",
   };

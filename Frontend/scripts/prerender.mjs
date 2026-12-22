@@ -17,6 +17,7 @@ const head = (meta) => {
   const jsonLd = JSON.stringify({ "@context": "https://schema.org", "@graph": meta.graph }).replaceAll("<", "\\u003c");
   return `<title>${title}</title>
     <meta name="description" content="${description}" />
+    ${meta.keywords.length ? `<meta name="keywords" content="${escape(meta.keywords.join(", "))}" />` : ""}
     <meta name="robots" content="${meta.robots}" />
     ${meta.noindex ? "" : `<link rel="canonical" href="${url}" />`}
     <meta property="og:type" content="website" />
