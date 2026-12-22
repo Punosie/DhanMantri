@@ -25,7 +25,7 @@ jobs:
           cache-dependency-path: |
             Backend/package-lock.json
             Frontend/package-lock.json
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
 
@@ -74,7 +74,7 @@ jobs:
           cache-dependency-path: |
             Backend/package-lock.json
             Frontend/package-lock.json
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - name: Seed MongoDB from Yahoo Finance
