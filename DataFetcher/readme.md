@@ -1,45 +1,41 @@
-# 📊 Stock Data Fetcher and Database Inserter 🚀
+# DhanMantri DataFetcher
 
-Fetches daily OHLCV candles for NIFTY 50 constituents, the NIFTY 50 index (`^NSEI`) and a few US stocks from Yahoo Finance, and upserts them into MongoDB for the [backend](../Backend).
+Loads daily prices and company figures for every stock in [`shared/stocks.json`](../shared/stocks.json) from Yahoo Finance into MongoDB. A full refresh of 69 symbols since 2000 takes about 20 seconds.
 
-## Project Structure
-
-- **config.py**: settings from `.env` and the list of symbols (keep it in sync with `Frontend/src/Utils/stocks.js`)
-- **db.py**: MongoDB access: latest stored date per symbol, idempotent bulk upserts on `(Symbol, Date)`, and command logging
-- **fetcher.py**: Yahoo Finance download with timing logs
-- **main.py**: the incremental fetch loop
-
-## Prerequisites
-
-1. Python 3.14
-2. A MongoDB instance (MongoDB Atlas, or local `docker run -d -p 27017:27017 mongo:8`)
-
-## 🔧 Setup Instructions
+## Run it
 
 ```bash
-# Create a Python 3.14 virtual environment and install dependencies
-uv venv --python 3.14
-uv pip install -r requirements.txt
-# or: py -3.14 -m venv .venv && .venv\Scripts\pip install -r requirements.txt
-
-cp .env.example .env   # set MONGO_URL
-
-cd src
-../.venv/Scripts/python main.py     # macOS/Linux: ../.venv/bin/python main.py
+uv venv --python 3.14 && uv pip install -r requirements.txt
+cp .env.example .env                # set MONGO_URL
+cd src && ../.venv/Scripts/python main.py      # macOS/Linux: ../.venv/bin/python main.py
+cd .. && .venv/Scripts/python -m unittest discover -s tests
 ```
 
-| Variable | Default | Purpose |
+## Why every run reloads the full history
+
+Yahoo rewrites past prices after every split and dividend. Appending only new days leaves the older rows on the old scale, so a chart shows a crash that never happened. Reloading costs the same number of requests and corrects itself.
+
+A download replaces stored data only if it passes these checks:
+
+- it is not empty, and at most 2% of its rows are invalid
+- it has at least 95% of the stored rows and is not older than them
+
+Otherwise the stored data stays, the symbol is listed in `meta.failed`, and the job exits with an error.
+
+Known feed errors are cleaned: stock days without a single trade, short spikes that fully revert, and rows before `historyFrom` (the listing date) in the catalogue.
+
+## Collections
+
+| Collection | One document per | Contents |
 | --- | --- | --- |
-| `MONGO_URL` | required | MongoDB connection string |
-| `MONGO_DB` / `MONGO_COLLECTION` | `stockdata` / `STOCKS` | Where candles are stored |
-| `FETCH_START` | `2015-01-01` | Backfill start for symbols with no data yet |
-| `LOG_LEVEL` | `INFO` | `DEBUG` also logs every Yahoo Finance HTTP request and MongoDB command |
+| `candles` | symbol | Column arrays: `t` dates, `o` `h` `l` `c` split-adjusted prices, `a` close adjusted for dividends too, `v` volume |
+| `stocks` | symbol | Catalogue fields, latest quote, 52-week range, returns, sparkline, company figures |
+| `meta` | – | `version` changes on every load, `lastDate`, `failed` |
 
-## How it works
+Dates are the exchange's own trading day (`YYYY-MM-DD`). Returns include dividends.
 
-- For each symbol it looks up the newest stored candle and fetches only from the following day, so the first run backfills and later runs are incremental.
-- Rows are upserted on `(Symbol, Date)`, so running it twice never creates duplicates.
-- Symbols with no new data (weekends, holidays, delisted tickers) are logged and skipped.
-- The `Fetch stock data` GitHub Action runs it on weekdays after market close. It needs the `MONGO_URL` repository secret.
+## Schedule
 
-To wipe the collection, call `clear_database()` from `db.py`.
+The `Fetch stock data` GitHub Action runs on weekdays at 22:30 UTC, after both markets close. It needs the `MONGO_URL` repository secret.
+
+To add a stock, add a line to `shared/stocks.json`.

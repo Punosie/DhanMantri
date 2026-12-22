@@ -1,9 +1,12 @@
+import argparse
 import logging
+import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import yfinance as yf
 
-from config import FETCH_START, LOG_LEVEL, symbols
+from config import CATALOG, FETCH_START, FETCH_WORKERS, LOG_LEVEL, WRITE_LEGACY
 
 logging.basicConfig(
     level=LOG_LEVEL,
@@ -16,31 +19,56 @@ if LOG_LEVEL == "DEBUG":
     # Logs every outgoing Yahoo Finance HTTP request and response
     yf.config.debug.logging = True
 
-from db import latest_date, upsert_records  # noqa: E402
-from fetcher import fetch_ohlcv, next_start  # noqa: E402
+import db  # noqa: E402
+from fetcher import fetch_history, fetch_info  # noqa: E402
+from transform import check_replacement, fundamentals, summarize, to_columns  # noqa: E402
 
 logger = logging.getLogger("dhanmantri")
 
 
+def update(entry, stored):
+    """Download, check and store one symbol. Returns its last trading date."""
+    symbol = entry["symbol"]
+    started = time.perf_counter()
+    columns = to_columns(fetch_history(symbol, FETCH_START), entry.get("historyFrom"),
+                         needs_volume=entry["type"] == "equity")
+    check_replacement(columns, *stored)
+    info = fetch_info(symbol) if entry["type"] == "equity" else None
+    db.save_symbol(entry, columns, summarize(columns), fundamentals(info) if info else None)
+    if WRITE_LEGACY:
+        db.append_legacy(entry, columns)
+    logger.info("%s: %d rows to %s (%.1fs)", symbol, len(columns["t"]), columns["t"][-1],
+                time.perf_counter() - started)
+    return columns["t"][-1]
+
+
 def run():
     started = time.perf_counter()
-    total, failed = 0, []
-    for symbol in symbols:
-        start = next_start(latest_date(symbol), FETCH_START)
-        ohlcv_data = fetch_ohlcv(symbol, start)
-        if ohlcv_data is None:
-            failed.append(symbol)
-        else:
-            written = upsert_records(symbol, ohlcv_data)
-            total += written
-            logger.info("Stored %d rows for %s", written, symbol)
-        time.sleep(0.5)  # be polite to Yahoo Finance
+    stored = db.stored_state()
+    dates, failed = [], []
 
-    logger.info("Done: %d rows written for %d symbols in %.1fs",
-                total, len(symbols), time.perf_counter() - started)
-    if failed:
-        logger.info("No new data for: %s", ", ".join(failed))
+    def task(entry):
+        try:
+            dates.append(update(entry, stored.get(entry["symbol"], (None, None))))
+        except Exception as error:
+            logger.error("%s not updated, keeping the stored data: %s", entry["symbol"], error)
+            failed.append(entry["symbol"])
+
+    with ThreadPoolExecutor(FETCH_WORKERS) as pool:
+        list(pool.map(task, CATALOG))
+
+    if dates:
+        db.save_meta({"lastDate": max(dates), "updated": len(dates), "failed": sorted(failed)})
+    logger.info("Done: %d of %d symbols in %.1fs", len(dates), len(CATALOG),
+                time.perf_counter() - started)
+    return not failed
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description="Refresh DhanMantri market data")
+    parser.add_argument("--drop-legacy", action="store_true",
+                        help="remove the v2 STOCKS collection instead of fetching")
+    if parser.parse_args().drop_legacy:
+        db.drop_legacy()
+    elif not run():
+        sys.exit(1)

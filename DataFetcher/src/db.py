@@ -1,9 +1,11 @@
 import logging
+from datetime import datetime, time, timezone
 from functools import cache
+from zoneinfo import ZoneInfo
 
-from pymongo import ASCENDING, DESCENDING, MongoClient, UpdateOne, monitoring
+from pymongo import MongoClient, UpdateOne, monitoring
 
-from config import LOG_LEVEL, MONGO_COLLECTION, MONGO_DB, MONGO_URL
+from config import CATALOG, LEGACY_COLLECTION, LEGACY_DAYS, LOG_LEVEL, MONGO_DB, MONGO_URL
 
 logger = logging.getLogger("dhanmantri.db")
 
@@ -23,39 +25,69 @@ class CommandLogger(monitoring.CommandListener):
 
 
 @cache
-def get_collection():
+def get_db():
     if not MONGO_URL:
         raise RuntimeError("MONGO_URL is not configured")
     listeners = [CommandLogger()] if LOG_LEVEL == "DEBUG" else []
     client = MongoClient(MONGO_URL, event_listeners=listeners, serverSelectionTimeoutMS=15000)
-    collection = client[MONGO_DB][MONGO_COLLECTION]
-    # Same spec the backend creates, so either side can build it first
-    collection.create_index([("Symbol", ASCENDING), ("Date", ASCENDING)])
-    logger.info("Connected to MongoDB %s.%s", MONGO_DB, MONGO_COLLECTION)
+    client.admin.command("ping")
+    logger.info("Connected to MongoDB %s", MONGO_DB)
+    return client[MONGO_DB]
+
+
+def stored_state():
+    """{symbol: (rows, last date)} of the stored history."""
+    cursor = get_db().stocks.find({}, {"rows": 1, "quote.date": 1})
+    return {d["_id"]: (d.get("rows"), d.get("quote", {}).get("date")) for d in cursor}
+
+
+def save_symbol(entry, columns, summary, company):
+    """Replace a symbol's history and refresh its summary.
+
+    Without `company` the previous company figures stay in place.
+    """
+    symbol = entry["symbol"]
+    db = get_db()
+    db.candles.replace_one({"_id": symbol}, {"_id": symbol, **columns}, upsert=True)
+    fields = {k: v for k, v in entry.items() if k != "symbol"} | summary | (company or {})
+    db.stocks.update_one({"_id": symbol}, {"$set": fields}, upsert=True)
+
+
+def save_meta(status):
+    now = datetime.now(timezone.utc)
+    get_db().meta.replace_one(
+        {"_id": "market"},
+        {"_id": "market", "version": now.strftime("%Y%m%d%H%M%S"), "updatedAt": now, **status},
+        upsert=True)
+
+
+@cache
+def _legacy_collection():
+    collection = get_db()[LEGACY_COLLECTION]
+    collection.create_index([("Symbol", 1), ("Date", 1)])
     return collection
 
 
-def latest_date(symbol):
-    """Date of the newest stored candle for a symbol, or None."""
-    doc = get_collection().find_one({"Symbol": symbol}, {"Date": 1},
-                                    sort=[("Date", DESCENDING)])
-    return doc["Date"] if doc else None
+def append_legacy(entry, columns):
+    """Recent candles in the v2 shape: one document per day, stamped at exchange midnight."""
+    zone = ZoneInfo("Asia/Kolkata" if entry["exchange"] == "NSE" else "America/New_York")
+    ops = []
+    for i in range(-min(LEGACY_DAYS, len(columns["t"])), 0):
+        day = datetime.fromisoformat(columns["t"][i]).date()
+        stamp = datetime.combine(day, time(), zone).astimezone(timezone.utc)
+        row = {"Open": columns["o"][i], "High": columns["h"][i], "Low": columns["l"][i],
+               "Close": columns["c"][i], "Volume": columns["v"][i]}
+        ops.append(UpdateOne({"Symbol": entry["symbol"], "Date": stamp}, {"$set": row}, upsert=True))
+    _legacy_collection().bulk_write(ops, ordered=False)
 
 
-def clear_database():
-    get_collection().delete_many({})
-    logger.info("All data deleted from the %s collection.", MONGO_COLLECTION)
-
-
-def upsert_records(symbol, records):
-    """Insert or update candles keyed on (Symbol, Date), so reruns never duplicate."""
-    rows = records.reset_index().to_dict(orient="records")
-    ops = [
-        UpdateOne({"Symbol": symbol, "Date": row["Date"]},
-                  {"$set": {**row, "Symbol": symbol}}, upsert=True)
-        for row in rows
-    ]
-    if not ops:
-        return 0
-    result = get_collection().bulk_write(ops, ordered=False)
-    return result.upserted_count + result.modified_count
+def drop_legacy():
+    """Remove the v2 collection, but only once every tracked symbol exists in the new one."""
+    db = get_db()
+    wanted = {entry["symbol"] for entry in CATALOG}
+    missing = wanted - set(db.candles.distinct("_id"))
+    if missing:
+        raise RuntimeError(f"Not dropping {LEGACY_COLLECTION}, missing: {sorted(missing)}")
+    count = db[LEGACY_COLLECTION].estimated_document_count()
+    db.drop_collection(LEGACY_COLLECTION)
+    logger.info("Dropped %s (%d documents)", LEGACY_COLLECTION, count)

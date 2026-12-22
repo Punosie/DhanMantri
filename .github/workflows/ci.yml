@@ -37,6 +37,7 @@ jobs:
         run: |
           pip install -r requirements.txt
           python -m compileall -q src
+          python -m unittest discover -s tests
 
   e2e:
     runs-on: ubuntu-latest
@@ -71,6 +72,9 @@ jobs:
         working-directory: DataFetcher/src
         env:
           FETCH_START: "2024-01-01"
+          # The v2 API under test still reads STOCKS
+          WRITE_LEGACY: "true"
+          LEGACY_DAYS: "2000"
         run: |
           pip install -r ../requirements.txt
           python main.py
