@@ -1,36 +1,16 @@
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
+import js from "@eslint/js";
+import reactHooks from "eslint-plugin-react-hooks";
+import reactRefresh from "eslint-plugin-react-refresh";
+import globals from "globals";
 
 export default [
-  { ignores: ['dist', 'dist-e2e', 'playwright-report', 'test-results'] },
+  { ignores: ["dist", "dist-e2e", "playwright-report", "test-results"] },
   {
-    files: ['**/*.{js,jsx}'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      globals: globals.browser,
-      parserOptions: {
-        ecmaFeatures: { jsx: true },
-        sourceType: 'module',
-      },
-    },
-    plugins: {
-      'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-    },
-    rules: {
-      ...js.configs.recommended.rules,
-      ...reactHooks.configs.recommended.rules,
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
-      'react-refresh/only-export-components': [
-        'warn',
-        { allowConstantExport: true },
-      ],
-    },
+    files: ["**/*.{js,jsx,mjs}"],
+    languageOptions: { globals: globals.browser, parserOptions: { ecmaFeatures: { jsx: true }, sourceType: "module" } },
+    plugins: { "react-hooks": reactHooks, "react-refresh": reactRefresh },
+    rules: { ...js.configs.recommended.rules, ...reactHooks.configs.recommended.rules, "react-refresh/only-export-components": ["warn", { allowConstantExport: true }] },
   },
-  {
-    files: ['playwright.config.js', 'e2e/**/*.js', 'vite.config.js'],
-    languageOptions: { globals: globals.node },
-  },
-]
+  { files: ["scripts/**", "e2e/**", "*.config.js"], languageOptions: { globals: globals.node } },
+  { files: ["e2e/fixtures.js"], rules: { "react-hooks/rules-of-hooks": "off" } },
+];
