@@ -1,25 +1,27 @@
 {
   "name": "dhanmantri-backend",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "dev": "node --watch index.js"
+    "dev": "node --watch index.js",
+    "test": "node --test"
   },
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "author": "Shubhankar Kaushik",
-  "license": "ISC",
+  "license": "MIT",
   "description": "DhanMantri stock data API",
   "dependencies": {
     "compression": "^1.8.2",
     "cors": "^2.8.6",
     "express": "^5.3.0",
-    "express-rate-limit": "^8.7.1",
-    "helmet": "^8.3.0",
-    "mongodb": "^7.7.0",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
+    "jose": "^6.3.1",
+    "mongodb": "^8.0.0",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0"
   },

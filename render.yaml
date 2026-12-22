@@ -14,7 +14,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
-        value: "22"
+        value: "24"
       - key: NODE_ENV
         value: production
       - key: MONGO_URL
@@ -26,6 +26,10 @@ services:
       # Vercel preview deployments of this project
       - key: CORS_ORIGIN_REGEX
         value: ^https://dhanmantri-[a-z0-9-]*shubhabha\.vercel\.app$
+      - key: FIREBASE_PROJECT_ID
+        sync: false # enables sign-in sync
+      - key: FINNHUB_API_KEY
+        sync: false # enables news
       - key: LOG_LEVEL
         value: info
       - key: LOG_DB_COMMANDS

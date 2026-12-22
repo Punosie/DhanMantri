@@ -1,59 +1,44 @@
-# Stock Data API 📈
+# DhanMantri API
 
-Express 5 API that serves daily stock candles from the MongoDB `STOCKS` collection. The [DataFetcher](../DataFetcher) fills that collection.
-
-## Project Structure 🗂️
-
-- `index.js`: Express app (security headers, compression, CORS, logging, error handling) and server lifecycle
-- `config.js`: environment configuration (reads `.env` locally)
-- `logger.js`: pino logger, the incoming request logger and request-ID context
-- `db/db.js`: MongoDB client, outgoing command logging and the `(Symbol, Date)` index
-- `routes/stockRoute.js`, `controller/stockController.js`: the stock endpoint
-
-## Endpoints 🖥️
-
-### `GET /api/stocks/fetch`
-
-Returns daily candles for a symbol, oldest first.
-
-| Query | Required | Description |
-| --- | --- | --- |
-| `symbol` | yes | Yahoo Finance ticker, e.g. `TCS.NS`, `M&M.NS`, `^NSEI`, `AAPL` |
-| `startDate` | no | `YYYY-MM-DD`, defaults to the earliest data |
-| `endDate` | no | `YYYY-MM-DD` (inclusive), defaults to now |
-
-```
-GET http://localhost:5000/api/stocks/fetch?symbol=TCS.NS&startDate=2026-10-01&endDate=2026-10-21
-```
-
-```json
-[
-  { "Date": "2026-10-20T18:30:00.000Z", "Open": 2484, "High": 2533.3, "Low": 2476.5, "Close": 2529, "Volume": 5703350 }
-]
-```
-
-- `200 OK`: the candles, or `[]` when the range has none. Responses carry `Cache-Control: public, max-age=300` and an ETag.
-- `400 Bad Request`: missing or invalid `symbol`, a malformed date, or `startDate` after `endDate`.
-- `500 Internal Server Error`: an unexpected error, which is logged with the request ID.
-
-### `GET /health`
-
-`200 {"status":"ok","db":"up"}`, or `503` when MongoDB is unreachable. Render uses this endpoint as its health check.
-
-## Logging 🪵
-
-- **Incoming:** every request is logged when its response finishes (method, URL, status, duration, origin, cache header). The `X-Request-Id` response header carries the request ID, and an incoming `X-Request-Id` is reused.
-- **Outgoing:** every MongoDB command is logged with its duration and the `reqId` of the request that triggered it (`LOG_DB_COMMANDS=false` turns this off).
-- Logs are pretty-printed in a terminal and written as JSON lines elsewhere, such as on Render. Health checks are logged only at `LOG_LEVEL=debug`.
-
-## 🔧 Setup Instructions
+Express 5 API for market data and signed-in users' watchlists. Runs on Node.js 24.
 
 ```bash
 npm install
-cp .env.example .env   # set MONGO_URL; see the file for logging and CORS options
-npm run dev            # node --watch, restarts on changes
-# or
-npm start              # production
+cp .env.example .env   # set MONGO_URL
+npm run dev            # restarts on changes, http://localhost:5000
+npm test
 ```
 
-The server runs on `http://localhost:5000`. It needs Node.js 22.12 or newer.
+## How it stays fast
+
+Market data changes once a day, so it is served from memory. Summaries load at startup, price histories on first use and in the background. Responses are compressed once per data version and reused. The API checks `meta.version` every five minutes and swaps everything at once when new data arrives. That version is also the ETag, so repeat visits get an empty `304`.
+
+## Endpoints
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /api/v1/market` | Every stock with its quote, returns, sparkline and company figures, plus NIFTY 50 breadth |
+| `GET /api/v1/stocks/:symbol` | One stock |
+| `GET /api/v1/stocks/:symbol/candles?from=&to=` | Daily history as column arrays: `t o h l c a v`. Dates are optional `YYYY-MM-DD` |
+| `GET /api/v1/news` | Cached market headlines, `{ enabled: false }` without a Finnhub key |
+| `GET /api/v1/me` | The signed-in user's `{ rev, watchlist, trades }` |
+| `PUT /api/v1/me` | Saves it. `rev` is the revision last seen; `409` returns newer data from another device |
+| `DELETE /api/v1/me` | Deletes the user's data |
+| `GET /health` | `200` when MongoDB is up and data is loaded, otherwise `503` |
+
+Symbols are Yahoo Finance tickers and must be URL-encoded: `TCS.NS`, `M%26M.NS`, `%5ENSEI`. `a` is the close adjusted for dividends, for return calculations.
+
+`/me` needs `Authorization: Bearer <Firebase ID token>`. Tokens are verified against Google's public keys, so no service account is required.
+
+Errors are JSON: `{ "message": "…" }`.
+
+## Structure
+
+- `app.js`: middleware and routes, `index.js`: wiring and lifecycle
+- `src/market.js`: in-memory data, `src/respond.js`: encoded, versioned responses
+- `src/stocks.js`, `src/news.js`, `src/users.js`: routes
+- `db/db.js`: MongoDB client, `logger.js`: request and MongoDB logging
+
+## Logging
+
+Every request and MongoDB command is logged with its duration. The `X-Request-Id` response header ties them together. Logs are JSON lines on Render and readable text in a terminal.
