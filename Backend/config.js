@@ -20,14 +20,13 @@ module.exports = {
     PORT: Number(process.env.PORT) || 5000,
     MONGO_URL: process.env.MONGO_URL,
     MONGO_DB: process.env.MONGO_DB || 'stockdata',
-    MONGO_COLLECTION: process.env.MONGO_COLLECTION || 'STOCKS',
 
     // Defaults cover the deployed frontends and local dev; override per environment
     CORS_ORIGINS: list(process.env.CORS_ORIGINS || DEFAULT_ORIGINS),
     // Vercel preview deployments of the dhanmantri project
     CORS_ORIGIN_REGEX: new RegExp(process.env.CORS_ORIGIN_REGEX || '^https://dhanmantri-[a-z0-9-]*shubhabha\\.vercel\\.app$'),
 
-    // Requests per minute per client IP on the stock API
+    // Requests per minute per client IP
     RATE_LIMIT_PER_MINUTE: Number(process.env.RATE_LIMIT_PER_MINUTE) || 300,
 
     LOG_LEVEL: process.env.LOG_LEVEL || 'info',
@@ -36,6 +35,12 @@ module.exports = {
     // Log every outgoing MongoDB command with its latency
     LOG_DB_COMMANDS: process.env.LOG_DB_COMMANDS !== 'false',
 
-    // Daily candles change at most once a day, so let browsers and CDNs reuse them
+    // Seconds browsers may reuse a market response before asking again
     CACHE_MAX_AGE: Number(process.env.CACHE_MAX_AGE) || 300,
+    // Seconds between checks for a newer data load
+    REFRESH_SECONDS: Number(process.env.REFRESH_SECONDS) || 300,
+
+    // Sign-in sync is off without a Firebase project, news is off without a Finnhub key
+    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || '',
+    FINNHUB_API_KEY: process.env.FINNHUB_API_KEY || '',
 };

@@ -1,8 +1,9 @@
 const { MongoClient } = require('mongodb');
-const { MONGO_URL, MONGO_DB, MONGO_COLLECTION, LOG_DB_COMMANDS } = require('../config');
+const { MONGO_URL, MONGO_DB, LOG_DB_COMMANDS } = require('../config');
 const { logger, requestContext } = require('../logger');
 
 let client;
+let ready = false;
 
 // Logs every outgoing MongoDB command with its latency and the request that caused it
 const logCommands = (mongo) => {
@@ -17,16 +18,12 @@ const logCommands = (mongo) => {
     });
 };
 
-let ready = false;
-
 const connect = async () => {
     if (!MONGO_URL) throw new Error('MONGO_URL is not configured');
     const mongo = new MongoClient(MONGO_URL, {
         monitorCommands: LOG_DB_COMMANDS,
         serverSelectionTimeoutMS: 15000,
         maxPoolSize: 10,
-        // Keep warm connections so bursts of requests skip the TCP/TLS handshake
-        minPoolSize: 3,
     });
     if (LOG_DB_COMMANDS) logCommands(mongo);
     try {
@@ -39,34 +36,29 @@ const connect = async () => {
     client = mongo;
     ready = true;
     logger.info({ db: MONGO_DB }, 'Connected to the database');
-
-    // Every query filters on Symbol and a Date range; same spec the DataFetcher creates
-    try {
-        await stocks().createIndex({ Symbol: 1, Date: 1 });
-    } catch (err) {
-        logger.warn({ err }, 'Could not ensure the Symbol/Date index');
-    }
 };
 
 // Keeps retrying with backoff so the API comes up (and reports 503) while MongoDB is unreachable
-const connectWithRetry = async (attempt = 1) => {
+const connectWithRetry = async (onReady, attempt = 1) => {
     try {
         await connect();
     } catch (err) {
         const delay = Math.min(60, 5 * attempt);
         logger.error({ err, attempt }, `Database connection failed, retrying in ${delay}s`);
-        setTimeout(() => connectWithRetry(attempt + 1), delay * 1000).unref();
+        setTimeout(() => connectWithRetry(onReady, attempt + 1), delay * 1000).unref();
+        return;
     }
+    onReady();
 };
 
-const stocks = () => {
-    if (!ready) {
-        const err = new Error('Database unavailable, please try again shortly');
-        err.status = 503;
-        err.expose = true;
-        throw err;
-    }
-    return client.db(MONGO_DB).collection(MONGO_COLLECTION);
+const unavailable = () => Object.assign(
+    new Error('Data is still loading, please try again shortly'),
+    { status: 503, expose: true },
+);
+
+const collection = (name) => {
+    if (!ready) throw unavailable();
+    return client.db(MONGO_DB).collection(name);
 };
 
 const ping = async () => {
@@ -81,4 +73,4 @@ const ping = async () => {
 
 const close = () => client?.close();
 
-module.exports = { connect, connectWithRetry, stocks, ping, close };
+module.exports = { connectWithRetry, collection, unavailable, ping, close };
