@@ -101,6 +101,12 @@ class Summary(unittest.TestCase):
         self.assertIsNone(stats["pe"])
         self.assertEqual(stats["roe"], 45.5)
 
+    def test_a_missing_market_value_is_worked_out_from_its_parts(self):
+        info = {"marketCap": None, "sharesOutstanding": 100, "currentPrice": 2.5}
+        self.assertEqual(fundamentals(info)["stats"]["marketCap"], 250)
+        self.assertEqual(fundamentals({"sharesOutstanding": 100}, close=3)["stats"]["marketCap"], 300)
+        self.assertIsNone(fundamentals({"sharesOutstanding": 100})["stats"]["marketCap"])
+
 
 class Catalog(unittest.TestCase):
     def test_unique_and_complete(self):

@@ -40,7 +40,8 @@ module.exports = {
     // Seconds between checks for a newer data load
     REFRESH_SECONDS: Number(process.env.REFRESH_SECONDS) || 300,
 
-    // Sign-in sync is off without a Firebase project, news is off without a Finnhub key
-    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID || '',
+    // Firebase project whose sign-ins are accepted (a public name, not a secret); empty turns sync off
+    FIREBASE_PROJECT_ID: process.env.FIREBASE_PROJECT_ID ?? 'dhanmantri-cebe0',
+    // News is off without a key
     FINNHUB_API_KEY: process.env.FINNHUB_API_KEY || '',
 };

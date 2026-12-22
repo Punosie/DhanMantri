@@ -34,11 +34,12 @@ jobs:
         run: |
           npm ci
           npm test
-      - name: Frontend lint and build
+      - name: Frontend lint, tests and build
         working-directory: Frontend
         run: |
           npm ci
           npm run lint
+          npm test
           npm run build
       - name: DataFetcher
         working-directory: DataFetcher

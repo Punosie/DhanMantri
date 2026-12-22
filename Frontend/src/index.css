@@ -1,0 +1,150 @@
+@import "tailwindcss" source("../src");
+
+@font-face {
+  font-family: "Anek Latin";
+  src: url("/fonts/anek-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+@custom-variant dark (&:where([data-theme="dark"] *));
+
+/* Plum ink, marigold for the brand, peacock and rani for gains and losses.
+   src/lib/theme.js holds the same values for the canvas charts. */
+:root {
+  --ground: #141019;
+  --raised: #1e1825;
+  --sunken: #0e0b12;
+  --line: #352c3e;
+  --text: #f5f0f7;
+  --muted: #aa9fb3;
+  --brand: #f5a81c;
+  --brand-text: #f5a81c;
+  --gain-text: #3fd0bb;
+  --loss-text: #ff7aa8;
+  --flat: #372e40;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --ground: #f6f3f8;
+  --raised: #ffffff;
+  --sunken: #ebe5ef;
+  --line: #ddd5e3;
+  --text: #1c1424;
+  --muted: #665b70;
+  --brand-text: #8a5400;
+  --gain-text: #0a6f66;
+  --loss-text: #a81550;
+  --flat: #b9afc1;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-gain: var(--gain-text);
+  --color-loss: var(--loss-text);
+  --font-sans: "Anek Latin", ui-sans-serif, system-ui, sans-serif;
+  --breakpoint-xs: 26rem;
+}
+
+@layer base {
+  html {
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 106.25%;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    scrollbar-color: var(--line) transparent;
+  }
+  h1, h2, h3, .headline { text-wrap: balance; line-height: 1.08; }
+  h1, h2, .headline { font-stretch: 118%; font-weight: 700; letter-spacing: -0.015em; }
+  button, [role="option"], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.55; }
+  :focus-visible { outline: 3px solid var(--brand-text); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--brand); color: #141019; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(8 5 11 / 0.65); }
+}
+
+@utility page {
+  width: 100%;
+  max-width: 92rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2.5rem);
+}
+
+@utility button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+@utility button-primary {
+  background: var(--brand);
+  color: #1c1003;
+  &:hover { background: color-mix(in oklab, var(--brand), white 18%); }
+}
+
+@utility button-quiet {
+  background: var(--raised);
+  &:hover { background: var(--line); }
+}
+
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  padding: 0.35rem 0.8rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--line);
+  background: var(--sunken);
+}
+
+@utility skeleton {
+  border-radius: 0.5rem;
+  background: var(--raised);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes breathe { 50% { opacity: 0.45; } }
+
+/* The one staged moment: the market lights up from the largest company outward */
+/* A new period washes over the map in the same order */
+.tile { transition: background-color 0.5s, color 0.5s; transition-delay: calc(var(--order) * 9ms); }
+.tile-wake { animation: wake 0.6s ease-out backwards; animation-delay: calc(var(--order) * 14ms); }
+@keyframes wake { from { background-color: var(--flat); color: transparent; } }
+.tile:hover, .tile:focus-visible { z-index: 1; outline: 3px solid var(--text); outline-offset: -3px; border-radius: 0; }
+
+/* The logo's price line is drawn once per visit */
+.logo-line { stroke-dasharray: 1; animation: draw 0.9s 0.15s cubic-bezier(0.6, 0, 0.2, 1) backwards; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+
+/* A chosen tile grows into the stock page */
+::view-transition-group(stock) { animation-duration: 0.35s; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.18s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

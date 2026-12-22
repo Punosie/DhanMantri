@@ -36,7 +36,7 @@ def update(entry, stored):
     check_replacement(columns, rows)
     columns = keep_latest(columns, tail)
     info = fetch_info(symbol) if entry["type"] == "equity" else None
-    db.save_symbol(entry, columns, summarize(columns), fundamentals(info) if info else None)
+    db.save_symbol(entry, columns, summarize(columns), fundamentals(info, columns["c"][-1]) if info else None)
     if WRITE_LEGACY:
         db.append_legacy(entry, columns)
     logger.info("%s: %d rows to %s (%.1fs)", symbol, len(columns["t"]), columns["t"][-1],
