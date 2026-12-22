@@ -1,33 +1,35 @@
 import logging
 import time
-from datetime import timedelta
 
 import yfinance as yf
 
 logger = logging.getLogger("dhanmantri.fetcher")
 
+ATTEMPTS = 3
 
-def fetch_ohlcv(symbol, start):
-    """Daily OHLCV candles for a symbol from `start` (inclusive) up to today."""
-    started = time.perf_counter()
+
+def _retry(label, call):
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            return call()
+        except Exception as error:
+            if attempt == ATTEMPTS:
+                raise
+            logger.warning("%s failed (%s), retrying", label, error)
+            time.sleep(2 * attempt)
+
+
+def fetch_history(symbol, start):
+    """Full daily history. Yahoo rewrites past prices after every split and dividend,
+    so appending only new days would leave the older rows wrong."""
+    return _retry(f"History for {symbol}", lambda: yf.Ticker(symbol).history(
+        start=start, interval="1d", auto_adjust=False, actions=False, raise_errors=True))
+
+
+def fetch_info(symbol):
+    """Company figures, or None when Yahoo has none right now."""
     try:
-        # `end` is exclusive in yfinance, so omit it to include today's candle
-        data = yf.Ticker(symbol).history(start=start, interval="1d")
-    except Exception:
-        logger.exception("Error fetching data for %s", symbol)
+        return _retry(f"Info for {symbol}", lambda: yf.Ticker(symbol).info) or None
+    except Exception as error:
+        logger.warning("No company figures for %s: %s", symbol, error)
         return None
-    elapsed = (time.perf_counter() - started) * 1000
-
-    if data.empty:
-        logger.info("No new data for %s since %s (%.0fms)", symbol, start, elapsed)
-        return None
-
-    logger.info("Fetched %d rows for %s (%.0fms)", len(data), symbol, elapsed)
-    return data
-
-
-def next_start(last_date, default):
-    """Start date for an incremental fetch: the day after the newest stored candle."""
-    if last_date is None:
-        return default
-    return (last_date + timedelta(days=1)).strftime("%Y-%m-%d")
