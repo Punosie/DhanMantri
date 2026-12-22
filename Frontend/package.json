@@ -15,7 +15,8 @@
     "test:e2e:ui": "playwright test --ui",
     "test": "vitest run",
     "icons": "node scripts/icons.mjs",
-    "og": "node scripts/og.mjs"
+    "og": "node scripts/og.mjs",
+    "product": "node scripts/product.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",

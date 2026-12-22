@@ -5,10 +5,6 @@ on:
   schedule:
     - cron: "30 22 * * 1-5"
   workflow_dispatch:
-    inputs:
-      drop_legacy:
-        description: "Type DROP to delete the old v2 STOCKS collection instead of fetching"
-        default: ""
 
 # Two runs must never write at the same time
 concurrency: fetch-data
@@ -39,9 +35,6 @@ jobs:
         working-directory: DataFetcher/src
         env:
           MONGO_URL: ${{ secrets.MONGO_URL }}
-          # Keeps the v2 API current until v3 is live
-          WRITE_LEGACY: "true"
-          DROP_LEGACY: ${{ inputs.drop_legacy }}
         run: |
           pip install -r ../requirements.txt
-          if [ "$DROP_LEGACY" = "DROP" ]; then python main.py --drop-legacy; else python main.py; fi
+          python main.py

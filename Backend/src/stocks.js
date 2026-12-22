@@ -59,20 +59,4 @@ const v1 = (market) => {
     return router;
 };
 
-/** The v2 endpoint, kept so tabs opened before the v3 release keep working. */
-const legacy = (market) => async (req, res) => {
-    const { symbol, startDate, endDate } = req.query;
-    const snapshot = market.snapshot();
-    if (typeof symbol !== 'string' || !snapshot.stocks.has(symbol)) {
-        return res.status(400).json({ message: 'A valid stock symbol is required' });
-    }
-    const range = parseRange(startDate, endDate);
-    if (range.error) return res.status(400).json({ message: range.error });
-    if (notModified(req, res, snapshot.version)) return;
-    const { t, o, h, l, c, v } = slice(await market.history(snapshot, symbol), range);
-    res.json(t.map((day, i) => ({
-        Date: `${day}T00:00:00.000Z`, Open: o[i], High: h[i], Low: l[i], Close: c[i], Volume: v[i],
-    })));
-};
-
-module.exports = { v1, legacy };
+module.exports = { v1 };

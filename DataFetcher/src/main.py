@@ -1,4 +1,3 @@
-import argparse
 import logging
 import sys
 import time
@@ -6,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import yfinance as yf
 
-from config import CATALOG, FETCH_START, FETCH_WORKERS, LOG_LEVEL, WRITE_LEGACY
+from config import CATALOG, FETCH_START, FETCH_WORKERS, LOG_LEVEL
 
 logging.basicConfig(
     level=LOG_LEVEL,
@@ -37,8 +36,6 @@ def update(entry, stored):
     columns = keep_latest(columns, tail)
     info = fetch_info(symbol) if entry["type"] == "equity" else None
     db.save_symbol(entry, columns, summarize(columns), fundamentals(info, columns["c"][-1]) if info else None)
-    if WRITE_LEGACY:
-        db.append_legacy(entry, columns)
     logger.info("%s: %d rows to %s (%.1fs)", symbol, len(columns["t"]), columns["t"][-1],
                 time.perf_counter() - started)
     return columns["t"][-1]
@@ -67,10 +64,5 @@ def run():
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Refresh DhanMantri market data")
-    parser.add_argument("--drop-legacy", action="store_true",
-                        help="remove the v2 STOCKS collection instead of fetching")
-    if parser.parse_args().drop_legacy:
-        db.drop_legacy()
-    elif not run():
+    if not run():
         sys.exit(1)
