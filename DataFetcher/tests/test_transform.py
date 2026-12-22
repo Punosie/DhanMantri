@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from config import CATALOG  # noqa: E402
 from transform import (BadData, _months_before, check_replacement, fundamentals,  # noqa: E402
-                       period_returns, summarize, to_columns)
+                       keep_latest, period_returns, summarize, to_columns)
 
 
 def frame(closes, start="2024-01-01", tz="Asia/Kolkata", adjusted=None):
@@ -47,14 +47,31 @@ class Replacement(unittest.TestCase):
     columns = {"t": [f"2024-01-{d:02}" for d in range(1, 21)]}
 
     def test_accepts_first_load_and_growth(self):
-        check_replacement(self.columns, None, None)
-        check_replacement(self.columns, 19, "2024-01-19")
+        check_replacement(self.columns, None)
+        check_replacement(self.columns, 19)
 
-    def test_rejects_truncated_or_older_history(self):
+    def test_rejects_truncated_history(self):
         with self.assertRaises(BadData):
-            check_replacement(self.columns, 100, "2024-01-20")
+            check_replacement(self.columns, 100)
+
+
+class KeepLatest(unittest.TestCase):
+    def setUp(self):
+        self.stored = to_columns(frame([10.0, 11.0, 12.0]))
+        self.lagging = to_columns(frame([10.0, 11.0]))
+
+    def test_keeps_a_stored_close_the_download_lacks(self):
+        self.assertEqual(keep_latest(self.lagging, self.stored), self.stored)
+        self.assertEqual(keep_latest(self.lagging, None), self.lagging)
+        self.assertEqual(keep_latest(self.stored, self.lagging), self.stored)
+
+    def test_does_not_mix_price_scales_after_a_split(self):
+        split = to_columns(frame([5.0, 5.5]))
+        self.assertEqual(keep_latest(split, self.stored), split)
+
+    def test_rejects_history_that_ends_long_ago(self):
         with self.assertRaises(BadData):
-            check_replacement(self.columns, 20, "2024-01-21")
+            keep_latest(to_columns(frame([10.0], start="2023-01-01")), self.stored)
 
 
 class Summary(unittest.TestCase):

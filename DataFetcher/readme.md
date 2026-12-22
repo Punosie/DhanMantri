@@ -18,7 +18,9 @@ Yahoo rewrites past prices after every split and dividend. Appending only new da
 A download replaces stored data only if it passes these checks:
 
 - it is not empty, and at most 2% of its rows are invalid
-- it has at least 95% of the stored rows and is not older than them
+- it has at least 95% of the stored rows
+
+For some hours after midnight Yahoo blanks the last day's close. If that close is already stored, it is kept.
 
 Otherwise the stored data stays, the symbol is listed in `meta.failed`, and the job exits with an error.
 

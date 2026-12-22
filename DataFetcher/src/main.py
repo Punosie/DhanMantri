@@ -21,7 +21,7 @@ if LOG_LEVEL == "DEBUG":
 
 import db  # noqa: E402
 from fetcher import fetch_history, fetch_info  # noqa: E402
-from transform import check_replacement, fundamentals, summarize, to_columns  # noqa: E402
+from transform import check_replacement, fundamentals, keep_latest, summarize, to_columns  # noqa: E402
 
 logger = logging.getLogger("dhanmantri")
 
@@ -32,7 +32,9 @@ def update(entry, stored):
     started = time.perf_counter()
     columns = to_columns(fetch_history(symbol, FETCH_START), entry.get("historyFrom"),
                          needs_volume=entry["type"] == "equity")
-    check_replacement(columns, *stored)
+    rows, tail = stored
+    check_replacement(columns, rows)
+    columns = keep_latest(columns, tail)
     info = fetch_info(symbol) if entry["type"] == "equity" else None
     db.save_symbol(entry, columns, summarize(columns), fundamentals(info) if info else None)
     if WRITE_LEGACY:
@@ -44,7 +46,7 @@ def update(entry, stored):
 
 def run():
     started = time.perf_counter()
-    stored = db.stored_state()
+    stored = db.stored_tails()
     dates, failed = [], []
 
     def task(entry):
