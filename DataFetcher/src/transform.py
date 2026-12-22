@@ -89,12 +89,27 @@ def to_columns(frame, history_from=None, needs_volume=False):
     return columns
 
 
-def check_replacement(columns, stored_rows, stored_last):
-    """Refuse to replace good history with a truncated or older download."""
+def check_replacement(columns, stored_rows):
+    """Refuse to replace good history with a truncated download."""
     if stored_rows and len(columns["t"]) < stored_rows * (1 - MAX_ROW_LOSS):
         raise BadData(f"only {len(columns['t'])} rows, {stored_rows} are stored")
-    if stored_last and columns["t"][-1] < stored_last:
-        raise BadData(f"ends {columns['t'][-1]}, stored data ends {stored_last}")
+
+
+def keep_latest(columns, tail):
+    """Add stored days that the download does not have yet.
+
+    For some hours after midnight Yahoo blanks the last day's close. `tail` holds the
+    newest stored rows; they are used only while both sides agree on the price scale.
+    """
+    last = columns["t"][-1]
+    if not tail or tail["t"][-1] <= last:
+        return columns
+    if last not in tail["t"]:
+        raise BadData(f"ends {last}, stored data ends {tail['t'][-1]}")
+    i = tail["t"].index(last)
+    if abs(tail["c"][i] / columns["c"][-1] - 1) > 0.01:
+        return columns  # a split just rewrote the history, so the stored rows no longer fit
+    return {key: values + tail[key][i + 1:] for key, values in columns.items()}
 
 
 def _months_before(day, months):

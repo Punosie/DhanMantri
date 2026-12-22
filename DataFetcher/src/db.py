@@ -35,10 +35,15 @@ def get_db():
     return client[MONGO_DB]
 
 
-def stored_state():
-    """{symbol: (rows, last date)} of the stored history."""
-    cursor = get_db().stocks.find({}, {"rows": 1, "quote.date": 1})
-    return {d["_id"]: (d.get("rows"), d.get("quote", {}).get("date")) for d in cursor}
+TAIL_ROWS = 5
+COLUMNS = "tohlcav"
+
+
+def stored_tails():
+    """{symbol: (row count, newest rows)} of the stored history."""
+    cursor = get_db().candles.aggregate([{"$project": {
+        "rows": {"$size": "$t"}, **{key: {"$slice": [f"${key}", -TAIL_ROWS]} for key in COLUMNS}}}])
+    return {d["_id"]: (d["rows"], {key: d[key] for key in COLUMNS}) for d in cursor}
 
 
 def save_symbol(entry, columns, summary, company):
