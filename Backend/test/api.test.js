@@ -116,12 +116,6 @@ test('unknown symbols are 404 and a missing history is not cached as a failure',
     assert.equal((await get('/api/v1/stocks/AAPL/candles')).status, 200);
 });
 
-test('the v2 endpoint keeps its response shape', async () => {
-    const res = await get('/api/stocks/fetch?symbol=TCS.NS&startDate=2024-01-02&endDate=2024-01-02');
-    assert.deepEqual(await res.json(), [{ Date: '2024-01-02T00:00:00.000Z', Open: 2, High: 3, Low: 1, Close: 3, Volume: 20 }]);
-    assert.equal((await get('/api/stocks/fetch')).status, 400);
-});
-
 test('news is cached and drops unsafe links', async () => {
     await get('/api/v1/news');
     const { articles } = await (await get('/api/v1/news')).json();

@@ -1,11 +1,10 @@
 import logging
-from datetime import datetime, time, timezone
+from datetime import datetime, timezone
 from functools import cache
-from zoneinfo import ZoneInfo
 
-from pymongo import MongoClient, UpdateOne, monitoring
+from pymongo import MongoClient, monitoring
 
-from config import CATALOG, LEGACY_COLLECTION, LEGACY_DAYS, LOG_LEVEL, MONGO_DB, MONGO_URL
+from config import LOG_LEVEL, MONGO_DB, MONGO_URL
 
 logger = logging.getLogger("dhanmantri.db")
 
@@ -69,35 +68,3 @@ def save_meta(status):
         {"_id": "market"},
         {"_id": "market", "version": now.strftime("%Y%m%d%H%M%S"), "updatedAt": now, **status},
         upsert=True)
-
-
-@cache
-def _legacy_collection():
-    collection = get_db()[LEGACY_COLLECTION]
-    collection.create_index([("Symbol", 1), ("Date", 1)])
-    return collection
-
-
-def append_legacy(entry, columns):
-    """Recent candles in the v2 shape: one document per day, stamped at exchange midnight."""
-    zone = ZoneInfo("Asia/Kolkata" if entry["exchange"] == "NSE" else "America/New_York")
-    ops = []
-    for i in range(-min(LEGACY_DAYS, len(columns["t"])), 0):
-        day = datetime.fromisoformat(columns["t"][i]).date()
-        stamp = datetime.combine(day, time(), zone).astimezone(timezone.utc)
-        row = {"Open": columns["o"][i], "High": columns["h"][i], "Low": columns["l"][i],
-               "Close": columns["c"][i], "Volume": columns["v"][i]}
-        ops.append(UpdateOne({"Symbol": entry["symbol"], "Date": stamp}, {"$set": row}, upsert=True))
-    _legacy_collection().bulk_write(ops, ordered=False)
-
-
-def drop_legacy():
-    """Remove the v2 collection, but only once every tracked symbol exists in the new one."""
-    db = get_db()
-    wanted = {entry["symbol"] for entry in CATALOG}
-    missing = wanted - set(db.candles.distinct("_id"))
-    if missing:
-        raise RuntimeError(f"Not dropping {LEGACY_COLLECTION}, missing: {sorted(missing)}")
-    count = db[LEGACY_COLLECTION].estimated_document_count()
-    db.drop_collection(LEGACY_COLLECTION)
-    logger.info("Dropped %s (%d documents)", LEGACY_COLLECTION, count)

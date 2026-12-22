@@ -55,7 +55,6 @@ const createApp = ({ market, news, collection, ping, verifyToken }) => {
         legacyHeaders: false,
         message: { message: 'Too many requests, please slow down' },
     }));
-    app.get('/api/stocks/fetch', stocks.legacy(market));
     app.get('/api/v1/news', news);
     app.use('/api/v1/me', express.json({ limit: '100kb' }), users({ collection, market, verifyToken }));
     app.use('/api/v1', stocks.v1(market));
