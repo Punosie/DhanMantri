@@ -30,7 +30,15 @@ export default defineConfig({
       url: BASE_URL,
       // Always test a fresh build pointed at the local API
       reuseExistingServer: false,
-      env: { VITE_API_URL: API_URL, PRERENDERED: "1" },
+      env: {
+        VITE_API_URL: API_URL,
+        PRERENDERED: "1",
+        // Shows the sign-in button; no test signs in
+        VITE_FIREBASE_API_KEY: "test",
+        VITE_AUTH_DOMAIN: "test.invalid",
+        VITE_PROJECT_ID: "test",
+        VITE_APP_ID: "test",
+      },
       timeout: 180_000,
     },
   ],

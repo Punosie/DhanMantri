@@ -178,3 +178,15 @@ for (const path of ["/", "/stocks/tcs", "/screener", "/compare", "/portfolio"]) 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+for (const width of [320, 360, 390]) {
+  test(`the header fits a ${width}px screen @mobile`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    const signIn = page.getByRole("button", { name: "Sign in" });
+    await expect(signIn).toBeVisible();
+    const box = await signIn.boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(box.height).toBeLessThan(56);
+  });
+}

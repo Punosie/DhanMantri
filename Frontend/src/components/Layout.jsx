@@ -47,7 +47,7 @@ function AccountMenu() {
   const { enabled, user, signIn, signOut, deleteData } = useAccount();
   const [confirming, setConfirming] = useState(false);
   if (!enabled) return null;
-  if (!user) return <button type="button" className="button button-primary" onClick={signIn}>Sign in</button>;
+  if (!user) return <button type="button" className="button button-primary max-md:ml-1 max-md:px-3" onClick={signIn}>Sign in</button>;
   const name = user.displayName ?? user.email ?? "Account";
   return (
     <>
@@ -89,13 +89,13 @@ export default function Layout() {
       <a href="#main" className="sr-only z-20 rounded-full bg-brand px-4 py-2 font-semibold text-[#1c1003] focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
 
       <header className="page flex h-18 items-center gap-2">
-        <Link to="/" viewTransition className="mr-4 flex items-center gap-2.5 text-xl font-bold [font-stretch:115%]" aria-label="DhanMantri, market overview">
-          <Logo />DhanMantri
+        <Link to="/" viewTransition className="flex items-center gap-2 text-xl font-bold [font-stretch:115%] max-[379px]:text-base max-[379px]:gap-1.5 md:mr-4 md:gap-2.5" aria-label="DhanMantri, market overview">
+          <Logo /><span className="max-[339px]:hidden">DhanMantri</span>
         </Link>
         <nav aria-label="Main" className="hidden md:flex">
           {NAV.map(({ to, label }) => <NavLink key={to} to={to} end viewTransition className={navClass}>{label}</NavLink>)}
         </nav>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center md:gap-2">
           <button type="button" onClick={openSearch} className="button button-quiet max-md:size-11 max-md:p-0" aria-label="Search stocks" aria-keyshortcuts="Control+K">
             <Search size={18} aria-hidden="true" />
             <span className="hidden md:inline">Search</span>
